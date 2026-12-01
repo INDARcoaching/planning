@@ -1058,7 +1058,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   }
   function margeOptions(cur, def, o) {
     o = o || {};
-    var P = o.slot || '', list = MARGES.slice(), h = def === null ? '' : '<option value=""' + (cur === '' ? ' selected' : '') + '>' + (P ? P + ' : habituelle' : 'Par défaut (' + margeTxt(def) + ')') + '</option>';
+    var P = o.slot || '', list = MARGES.slice(), h = def === null ? '' : '<option value=""' + (cur === '' ? ' selected' : '') + '>' + (P ? P + ' : habituelle' : cap(margeTxt(def)) + ' (défaut)') + '</option>';
     if (cur !== '' && list.indexOf(+cur) < 0) list.push(+cur);
     list.sort(function (a, b) { return a - b; });
     return h + list.map(function (m) {
@@ -1661,8 +1661,9 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       if (r) dl += '<div class="row">' + ic('rep') + '<span>' + esc(slotsText(r)) + (r.count ? ' · pack de ' + r.count + ' (' + r.used + ' faites' + (r.last ? ', dernière le ' + fD(r.last.slice(0, 10)) : '') + ')' : '') + '</span></div>';
       if (e.key && e.key !== e.s) dl += '<div class="row">' + ic('clock') + '<span>Déplacée (créneau habituel : ' + esc(fDT(e.key)) + ')</span></div>';
     }
-    if (S.role === 'admin' && !e.ad && (e.mg || e.mgb || e.mgx !== undefined || e.mgbx !== undefined)) {
-      dl += '<div class="row">' + ic('clock') + '<span>' + (mgTxt(e.mgb, e.mg) ? 'Marges : ' + mgTxt(e.mgb, e.mg) : 'Pas de marge') + (e.mgx !== undefined || e.mgbx !== undefined ? ' <span class="mut">(choisies pour ce créneau)</span>' : '') + '</span></div>';
+    if (S.role === 'admin' && !e.ad && (e.mg || e.mgb || e.mgx !== undefined || e.mgbx !== undefined || e.mgt)) {
+      var why = e.mgx !== undefined || e.mgbx !== undefined ? (e.app ? 'choisies pour ce créneau' : 'réglées pour ce cours') : e.mgt ? 'réglées pour tous les « ' + dispT(e) + ' »' : '';
+      dl += '<div class="row">' + ic('clock') + '<span>' + (mgTxt(e.mgb, e.mg) ? 'Marges : ' + mgTxt(e.mgb, e.mg) : 'Pas de marge') + (why ? ' <span class="mut">(' + esc(why) + ')</span>' : '') + '</span></div>';
     }
     if (e.n && e.k !== 'session') dl += '<div class="row notes">' + esc(e.n) + '</div>';
     if (S.role === 'admin' && e.todo !== undefined) {
@@ -1699,6 +1700,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         a += abtn('edit-open', k, 'edit', 'Modifier') + abtn('del-open', k, 'trash', 'Supprimer');
       }
     }
+    if (S.role === 'admin' && e.ro && !e.ad) a += abtn('mg-open', k, 'clock', 'Marges avant / après');
     if (S.role === 'admin' && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
     if (S.role === 'admin' && e.app && !e.ro) {
       var toG = e.c === 'app', all = e.k === 'session' ? ' (toutes les séances à venir)' : '';
@@ -1794,6 +1796,35 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
     openSheet(h);
   }
+  // Marges d'un cours importé (Human, IPMS…) : ce cours seulement, ou tous les cours du même titre dans cet agenda.
+  function openMarges(e) {
+    var k = regS(e), cal = calById(e.c) || {}, t = e.mgt || [null, null];
+    var str = function (v) { return v === null || v === undefined ? '' : String(v); };
+    S.mgf = { one: e.mgo ? [str(e.mgbx), str(e.mgx)] : ['', ''], title: [str(t[0]), str(t[1])], dB: +cal.margeAv || 0, dA: +cal.marge || 0, cal: cal.label || 'agenda', t: dispT(e) };
+    var scope = e.mgo || !e.mgt ? 'one' : 'title';
+    var h = sheetHead('Marges', esc(e.t) + ' · ' + esc(fDT(e.s)) + '–' + esc(e.e.slice(11)));
+    h += '<form class="form" data-form="marges" data-k="' + k + '">' +
+      '<fieldset class="radios"><legend>Appliquer à</legend>' +
+      '<label><input type="radio" name="scope" value="one"' + (scope === 'one' ? ' checked' : '') + '><span><b>Ce cours seulement</b><small>' + esc(cap(fDT(e.s))) + '</small></span></label>' +
+      '<label><input type="radio" name="scope" value="title"' + (scope === 'title' ? ' checked' : '') + '><span><b>Tous les cours « ' + esc(dispT(e)) + ' »</b><small>' + esc(cal.label ? 'Agenda ' + cal.label + ', toutes les semaines' : 'Toutes les semaines') + '</small></span></label></fieldset>' +
+      '<div class="grid2"><label>Marge avant<select name="mb"></select></label><label>Marge après<select name="ma"></select></label></div>' +
+      '<p class="mut small" id="mg-note"></p>' +
+      '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
+    openSheet(h);
+    fillMarges();
+  }
+  function fillMarges() {
+    var f = $('form[data-form=marges]'), F = S.mgf;
+    if (!f || !F) return;
+    var sc = (f.querySelector('input[name=scope]:checked') || {}).value || 'one', cur = F[sc];
+    var hasT = F.title[0] !== '' || F.title[1] !== '';
+    // « Par défaut » pour ce cours : la règle de tous les cours de ce titre si elle existe, sinon l'agenda.
+    var dB = sc === 'one' && F.title[0] !== '' ? +F.title[0] : F.dB, dA = sc === 'one' && F.title[1] !== '' ? +F.title[1] : F.dA;
+    f.mb.innerHTML = margeOptions(cur[0], dB);
+    f.ma.innerHTML = margeOptions(cur[1], dA);
+    $('#mg-note').textContent = sc === 'one' && hasT ? 'Par défaut : le réglage de tous les « ' + F.t + ' ».' : 'Par défaut : les marges de l\'agenda ' + F.cal + ' (Réglages › Agendas).';
+  }
+
   // Mettre un créneau « à traiter » avec une note (il reste à sa place dans l'agenda).
   function openTodo(e) {
     var k = regS(e), when = e.ad ? fD(e.sd || String(e.s || '').slice(0, 10)) : e.s ? fDT(e.s) : '';
@@ -2819,6 +2850,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       '<section class="card"><h3>Lieux, marges, couleurs</h3><ul>' +
       '<li><b>Lieu</b> d\'un coaching : Human, Home gym… au moment de l\'ajout ; le lieu habituel est dans la fiche du coaché, et chaque créneau de séances fixes peut avoir le sien.</li>' +
       '<li><b>Marges avant et après</b> un créneau (arriver en avance, trajet, rangement) : par type et par agenda (cours Human, IPMS) dans Réglages, ou au cas par cas. Elles comptent pour les créneaux libres et les chevauchements, et s\'affichent hachurées dans la grille (« −15 / +10 min » dans la liste).</li>' +
+      '<li><b>Cours importés</b> (Human, IPMS) : dans la fiche d\'un cours, « Marges avant / après » pour ce cours seulement ou pour tous les cours du même nom (ex. tous les « HALTERO »).</li>' +
       '<li><b>Types et couleurs</b> : Réglages › Types d\'événements (ajouter un type, sa couleur, sa durée, ses mots de saisie rapide). Les couleurs des agendas Google (Human, IPMS…) se changent dans Réglages › Agendas.</li></ul></section>' +
       '<section class="card"><h3>Tâches et onglet Liste</h3><ul>' +
       '<li>Touche une tâche pour la <b>modifier</b> (titre, date, notes) ou la rendre <b>récurrente</b> : chaque semaine (certains jours), toutes les 2 semaines ou chaque mois. Les répétitions se gèrent dans Plus › Tâches.</li>' +
@@ -2966,6 +2998,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         break;
       }
       case 'todo-open': e = evAt(el); if (e) openTodo(e); break;
+      case 'mg-open': e = evAt(el); if (e) openMarges(e); break;
       case 'todo-done': {
         var tdid = el.getAttribute('data-id');
         act(el, call('todoDone', { id: tdid }), 'Marqué comme traité', function () {
@@ -3231,6 +3264,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       renderRhythm();
       return;
     }
+    if (el.name === 'scope' && el.closest('form[data-form=marges]')) { fillMarges(); return; }
     if (el.hasAttribute('data-s') && el.closest('form[data-form=settings]')) setField(el);
     // Disponibilités : déjà traité à la saisie (« input ») ; filet pour les navigateurs qui n'envoient que « change ».
     if (el.hasAttribute('data-dw')) { if (el.isConnected) dispoInput(el); return; }
@@ -3293,6 +3327,15 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         render();
         if (S.tab === 'todo') loadConflicts();
       }).catch(function () { });
+    } else if (kind === 'marges') {
+      e = evByK(f.getAttribute('data-k'));
+      var msc = f.querySelector('input[name=scope]:checked').value;
+      act(btn, call('setMarge', { c: e.c, i: e.i, scope: msc, mb: f.mb.value, ma: f.ma.value, t: e.t, s: e.s }),
+        f.mb.value === '' && f.ma.value === '' ? 'Marges par défaut' : msc === 'title' ? 'Marges réglées pour tous les « ' + dispT(e) + ' »' : 'Marges réglées pour ce cours', function () {
+          closeSheet(); S.conflicts = null; if (S.list) S.list.stale = true;
+          Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; });
+          refresh();
+        }).catch(function () { });
     } else if (kind === 'taskedit') {
       var F = S.tf, ti2 = f.getAttribute('data-i'), title2 = f.title.value.trim(), notes2 = f.notes.value, date2 = f.date.value;
       if (!title2) return;
