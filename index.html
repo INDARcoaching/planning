@@ -685,18 +685,21 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       if (!wds.length) return false;
       res.repeat = { wds: wds.sort(), every: 1 };
     });
+    // « toutes les 3 semaines », « 1 semaine sur 4 », « toutes les six semaines » (jusqu'à 12)
+    var NUM_RE = '(\\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)';
+    var num = function (x) { return Math.min(12, Math.max(1, { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12 }[x] || +x || 1)); };
+    var EVERY_W_RE = '(?:toutes\\s+les\\s+' + NUM_RE + '\\s+semaines|(?:1|une)\\s+semaine\\s+sur\\s+' + NUM_RE + ')';
     if (res.repeat) {
-      scan('(?:toutes\\s+les\\s+(?:2|deux)\\s+semaines|(?:1|une)\\s+semaine\\s+sur\\s+(?:2|deux))', function () { res.repeat.every = 2; });
+      scan(EVERY_W_RE, function (g) { res.repeat.every = num(g[1] || g[2]); });
     }
     // Sans jour précis : « chaque mois », « tous les 2 mois », « mensuel », « chaque semaine », « hebdo » (v1.4).
     if (!res.repeat) {
-      scan('(?:tous|toutes)\\s+les\\s+(\\d{1,2}|deux|trois|six)\\s+mois|(?:tous\\s+les|chaque)\\s+mois|mensuel(?:le)?(?:ment)?', function (g) {
-        var n = { deux: 2, trois: 3, six: 6 }[g[1]] || +g[1] || 1;
-        res.repeat = { freq: 'month', every: Math.min(12, Math.max(1, n)), wds: [] };
+      scan('(?:tous|toutes)\\s+les\\s+' + NUM_RE + '\\s+mois|(?:tous\\s+les|chaque)\\s+mois|mensuel(?:le)?(?:ment)?', function (g) {
+        res.repeat = { freq: 'month', every: g[1] ? num(g[1]) : 1, wds: [] };
       });
     }
     if (!res.repeat) {
-      scan('toutes\\s+les\\s+(?:2|deux)\\s+semaines|(?:1|une)\\s+semaine\\s+sur\\s+(?:2|deux)', function () { res.repeat = { wds: [], every: 2 }; });
+      scan(EVERY_W_RE, function (g) { res.repeat = { wds: [], every: num(g[1] || g[2]) }; });
     }
     if (!res.repeat) {
       scan('(?:toutes\\s+les|chaque)\\s+semaines?|hebdo(?:madaire)?(?:ment)?', function () { res.repeat = { wds: [], every: 1 }; });
@@ -1439,9 +1442,44 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       .forEach(function (l) { l.forEach(function (t) { if (t.i === id) f = t; }); });
     return f;
   }
-  var REPS = [['none', 'Non'], ['week', 'Chaque semaine'], ['week2', 'Toutes les 2 semaines'], ['month', 'Chaque mois']];
-  function repChips(cur, actName) {
-    return '<div class="chips">' + REPS.map(function (x) { return '<button type="button" class="chip' + (cur === x[0] ? ' on' : '') + '" data-act="' + actName + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  // Répétition d'une tâche : « w1 » … « w6 » (toutes les N semaines), « m1 » (chaque mois) ; une autre valeur déjà enregistrée (« m3 »…) est gardée.
+  var REPS = ['none', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'm1'];
+  function repVal(freq, every) { return (freq === 'month' ? 'm' : 'w') + Math.max(1, +every || 1); }
+  function repOf(v) { return !v || v === 'none' ? null : { freq: v.charAt(0) === 'm' ? 'month' : 'week', every: Math.max(1, +v.slice(1) || 1) }; }
+  function repLabel(v) {
+    var o = repOf(v);
+    if (!o) return 'Non';
+    return o.freq === 'month' ? (o.every > 1 ? 'Tous les ' + o.every + ' mois' : 'Chaque mois') : (o.every > 1 ? 'Toutes les ' + o.every + ' semaines' : 'Chaque semaine');
+  }
+  function repSelect(cur, who, noNone) {
+    var list = REPS.filter(function (v) { return !(noNone && v === 'none'); });
+    if (repOf(cur) && list.indexOf(cur) < 0) list.push(cur);
+    var key = function (v) { return v === 'none' ? -1 : (v.charAt(0) === 'm' ? 100 : 0) + (+v.slice(1)); };
+    list.sort(function (a, b) { return key(a) - key(b); });
+    return '<select class="rep-sel" data-rep="' + who + '" aria-label="Répéter">' + list.map(function (v) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + repLabel(v) + '</option>'; }).join('') + '</select>';
+  }
+  // Prochaines dates d'une répétition (même calcul que le serveur) : semaines comptées depuis la semaine de « start ».
+  function repNext(o, wds, mday, start, from, n) {
+    var out = [], lo = from > start ? from : start;
+    if (o.freq === 'week') {
+      var anchor = monday(start), list = (wds && wds.length ? wds : [wd(start)]).slice().sort();
+      for (var wk = monday(lo), k = 0; out.length < n && k < 400; wk = addDays(wk, 7), k++) {
+        if (Math.round((d2ms(wk) - d2ms(anchor)) / 6048e5) % o.every !== 0) continue;
+        list.forEach(function (w) { var d = addDays(wk, w - 1); if (d >= lo && out.length < n) out.push(d); });
+      }
+    } else {
+      var y = +start.slice(0, 4), m0 = +start.slice(5, 7) - 1;
+      for (var i = 0; out.length < n && i < 400; i++) {
+        var mm = m0 + i * o.every, yy = y + Math.floor(mm / 12), m = mm % 12 + 1;
+        var d2 = yy + '-' + pad(m) + '-' + pad(Math.min(mday, new Date(Date.UTC(yy, m, 0)).getUTCDate()));
+        if (d2 >= lo) out.push(d2);
+      }
+    }
+    return out;
+  }
+  function repNextTxt(o, wds, mday, start, from) {
+    var l = repNext(o, wds, mday, start, from, 3);
+    return l.length ? 'Prochaines : ' + l.map(fD).join(' · ') : '';
   }
   function wdChips(wds, actName) {
     return '<div class="chips days">' + [1, 2, 3, 4, 5, 6, 7].map(function (w) {
@@ -1475,7 +1513,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         '<label><input type="radio" name="scope" value="all"><span><b>Toutes les tâches à venir de la répétition</b><small>La date ne change que pour celle-ci.</small></span></label></fieldset>' +
         '<div class="gdest">' + ic('rep', 'mini') + ' <button type="button" class="link" data-act="rule-open" data-rid="' + esc(t.rid) + '">Modifier la répétition</button> · <button type="button" class="link" data-act="rule-stop" data-rid="' + esc(t.rid) + '" data-from="' + esc(addDays(t.rd || d || tt, 1)) + '">Arrêter après celle-ci</button></div>';
     } else {
-      h += '<div class="lbl">Répéter</div>' + repChips('none', 'tf-rep') + '<div id="tf-rep"></div>';
+      h += '<label>Répéter' + repSelect('none', 'tf') + '</label><div id="tf-rep"></div>';
     }
     h += '<div class="sh-foot"><button type="button" class="btn ghost" data-act="task-del-open" data-i="' + esc(t.i) + '">' + ic('trash') + ' Supprimer</button><button class="btn primary" type="submit">Enregistrer</button></div></form>';
     openSheet(h);
@@ -1483,22 +1521,24 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   function renderTfRep() {
     var el = $('#tf-rep'), F = S.tf, f = $('form[data-form=taskedit]');
     if (!el || !F || !f) return;
-    var ds = f.date.value || today();
-    el.innerHTML = F.rep === 'week' || F.rep === 'week2' ? wdChips(F.wds || [wd(ds)], 'tf-wd') + '<p class="mut small">À partir du ' + esc(fD(ds)) + ' · les tâches sont créées 8 semaines à l\'avance, puis chaque nuit</p>'
-      : F.rep === 'month' ? '<p class="mut small">' + esc(mdayTxt(ds)) + ', à partir du ' + esc(fD(ds)) + '</p>' : '';
+    var ds = f.date.value || today(), o = repOf(F.rep);
+    if (!o) { el.innerHTML = ''; return; }
+    var nx = repNextTxt(o, F.wds || [wd(ds)], +ds.slice(8, 10), ds, ds);
+    el.innerHTML = (o.freq === 'week' ? wdChips(F.wds || [wd(ds)], 'tf-wd') : '<p class="mut small">' + esc(mdayTxt(ds)) + '</p>') +
+      '<p class="mut small">' + esc(nx) + (nx ? '<br>' : '') + 'Les tâches sont créées 8 semaines à l\'avance, puis chaque nuit.</p>';
   }
   // Répétition seule (créer ou modifier) : depuis Plus › Tâches ou la fiche d'une tâche.
   function openRule(r) {
     r = r || {};
     var isNew = !r.id, start = r.next || r.start || today();
-    S.rf = { id: r.id || '', rep: r.freq === 'month' ? 'month' : r.every > 1 ? 'week2' : 'week', wds: (r.wds || []).slice(), mday: r.mday || +start.slice(8, 10) };
+    S.rf = { id: r.id || '', rep: isNew ? 'w1' : repVal(r.freq, r.every), rep0: isNew ? '' : repVal(r.freq, r.every), start0: r.start || '', wds: (r.wds || []).slice(), mday: r.mday || +start.slice(8, 10) };
     if (isNew) S.rf.wds = [wd(start)];
     var h = sheetHead(isNew ? 'Tâche récurrente' : 'Modifier la répétition', isNew ? '' : esc(r.resume || ''));
     h += '<form class="form" data-form="rule" data-id="' + esc(r.id || '') + '">' +
       '<label>Titre<input name="title" value="' + esc(r.t || '') + '" required autocomplete="off" placeholder="Facture Human, compta…"></label>' +
       '<label>Notes<textarea name="notes" rows="2">' + esc(r.n || '') + '</textarea></label>' +
-      '<div class="lbl">Répéter</div>' + repChips(S.rf.rep, 'rf-rep').replace('<button type="button" class="chip" data-act="rf-rep" data-v="none">Non</button>', '') + '<div id="rf-rep"></div>' +
-      '<label class="mini-l">' + (isNew ? 'Première fois le' : 'Appliquer à partir du') + '<input type="date" name="start" value="' + esc(isNew ? start : today()) + '" min="' + today() + '"></label>' +
+      '<label>Répéter' + repSelect(S.rf.rep, 'rf', true) + '</label><div id="rf-rep"></div>' +
+      '<label class="mini-l">' + (isNew ? 'Première fois le' : 'Appliquer à partir du') + '<input type="date" name="start" value="' + esc(isNew ? start : today()) + '" min="' + today() + '"></label><p class="mut small" id="rf-next"></p>' +
       (isNew ? '' : '<p class="mut small">Les tâches à venir pas encore faites suivent ; celles déjà faites ne bougent pas.</p>') +
       '<div class="sh-foot">' + (isNew ? '' : '<button type="button" class="btn ghost" data-act="rule-stop" data-rid="' + esc(r.id) + '" data-from="' + today() + '">Arrêter</button>') +
       '<button class="btn primary" type="submit">' + (isNew ? 'Créer' : 'Enregistrer') + '</button></div></form>';
@@ -1508,8 +1548,30 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   function renderRfRep() {
     var el = $('#rf-rep'), F = S.rf;
     if (!el || !F) return;
-    el.innerHTML = F.rep === 'month' ? '<label class="mini-l">Jour du mois<select name="mday">' + Array.apply(null, Array(31)).map(function (x, i) { return '<option value="' + (i + 1) + '"' + (F.mday === i + 1 ? ' selected' : '') + '>' + (i ? i + 1 : '1er') + (i >= 28 ? ' (ou le dernier jour)' : '') + '</option>'; }).join('') + '</select></label>'
-      : wdChips(F.wds.length ? F.wds : [wd(today())], 'rf-wd');
+    var o = repOf(F.rep) || { freq: 'week', every: 1 };
+    el.innerHTML = (o.freq === 'month' ? '<label class="mini-l">Jour du mois<select name="mday">' + Array.apply(null, Array(31)).map(function (x, i) { return '<option value="' + (i + 1) + '"' + (F.mday === i + 1 ? ' selected' : '') + '>' + (i ? i + 1 : '1er') + (i >= 28 ? ' (ou le dernier jour)' : '') + '</option>'; }).join('') + '</select></label>'
+      : wdChips(F.wds.length ? F.wds : [wd(today())], 'rf-wd'));
+    rfNext();
+  }
+  // Aperçu des prochaines dates dans la fiche d'une répétition. Modifier : si la fréquence change, le rythme repart de la date « à partir du ».
+  function rfNext() {
+    var el = $('#rf-next'), F = S.rf, f = $('form[data-form=rule]');
+    if (!el || !F || !f) return;
+    var o = repOf(F.rep) || { freq: 'week', every: 1 }, from = f.start.value || today(), tt = today();
+    if (from < tt) from = tt;
+    var start = !F.id || F.rep !== F.rep0 ? (F.start0 && F.start0 > from ? F.start0 : from) : (F.start0 || from);
+    var wds = F.wds.length ? F.wds : [wd(from)], mday = o.freq === 'month' && f.mday ? +f.mday.value : F.mday;
+    el.textContent = repNextTxt(o, wds, mday, start, from);
+  }
+  // Liste « Répéter » : formulaire d'ajout (d), fiche d'une tâche (tf), fiche d'une répétition (rf).
+  function repChange(who, v) {
+    if (who === 'd' && D) {
+      var o = repOf(v);
+      D.repeat = !!o; D.rFreq = o ? o.freq : 'week'; D.rEvery = o ? o.every : 1; D.locked.repeat = true;
+      if (D.repeat && !D.date) { D.date = today(); D.locked.date = true; }
+      renderAddBody();
+    } else if (who === 'tf' && S.tf) { S.tf.rep = v; renderTfRep(); }
+    else if (who === 'rf' && S.rf) { S.rf.rep = v; renderRfRep(); }
   }
   function loadRules() {
     if (S.loadingRules) return;
@@ -1916,7 +1978,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     }
     else if (t === 'off' || D.allDay) { parts.push(D.endDate && D.endDate !== D.date ? 'du ' + fD(D.date) + ' au ' + fD(D.endDate) : cap(relDay(D.date)) + ', journée'); }
     else {
-      if (D.repeat) parts.push('chaque ' + (D.rEvery > 1 ? '2e ' : '') + 'semaine (' + (D.rWds || [wd(D.date)]).map(function (w) { return JOURS_C[w].replace('.', ''); }).join(', ') + ')');
+      if (D.repeat) parts.push('chaque ' + (D.rEvery > 1 ? D.rEvery + 'e ' : '') + 'semaine (' + (D.rWds || [wd(D.date)]).map(function (w) { return JOURS_C[w].replace('.', ''); }).join(', ') + ')');
       else parts.push(cap(relDay(D.date)));
       if (D.time) parts.push(D.time + '–' + addMinL(D.date + 'T' + D.time, draftDur(t)).slice(11)); else miss.push("l'heure");
       if (t !== 'coaching' && !D.title) miss.push('le titre');
@@ -1965,10 +2027,11 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     else if (t !== 'tache') h += '<label class="mini-l">Heure<input type="time" data-f="time" step="300" value="' + esc(D.time) + '"></label></div>';
     else h += '</div>';
     if (t === 'tache') {
-      var rp = D.repeat ? (D.rFreq === 'month' ? 'month' : D.rEvery === 2 ? 'week2' : 'week') : 'none', rds = D.date || today();
-      h += '<div class="lbl">Répéter</div>' + repChips(rp, 'd-trep');
-      if (rp === 'week' || rp === 'week2') h += wdChips(D.rWds && D.rWds.length ? D.rWds : [wd(rds)], 'd-wd');
-      if (rp === 'month') h += '<p class="mut small">' + esc(mdayTxt(rds)) + '.</p>';
+      var rp = D.repeat ? repVal(D.rFreq, D.rEvery) : 'none', ro = repOf(rp), rds = D.date || today();
+      h += '<label class="mini-l">Répéter' + repSelect(rp, 'd') + '</label>';
+      if (ro && ro.freq === 'week') h += wdChips(D.rWds && D.rWds.length ? D.rWds : [wd(rds)], 'd-wd');
+      if (ro && ro.freq === 'month') h += '<p class="mut small">' + esc(mdayTxt(rds)) + '.</p>';
+      if (ro) h += '<p class="mut small">' + esc(repNextTxt(ro, D.rWds && D.rWds.length ? D.rWds : [wd(rds)], +rds.slice(8, 10), rds, rds)) + '</p>';
     }
     if (t !== 'tache' && t !== 'off') {
       if (!D.allDay) {
@@ -1992,7 +2055,8 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
             h += '<div class="rep"><div class="chips days">' + [1, 2, 3, 4, 5, 6, 7].map(function (w) {
               return '<button type="button" class="chip day' + (wds.indexOf(w) >= 0 ? ' on' : '') + '" data-act="d-wd" data-v="' + w + '">' + JOURS_C[w].replace('.', '') + '</button>';
             }).join('') + '</div>' +
-              '<div class="chips"><button type="button" class="chip' + (D.rEvery === 1 ? ' on' : '') + '" data-act="d-every" data-v="1">Chaque semaine</button><button type="button" class="chip' + (D.rEvery === 2 ? ' on' : '') + '" data-act="d-every" data-v="2">Une semaine sur deux</button></div>' +
+              '<div class="chips"><button type="button" class="chip' + (D.rEvery === 1 ? ' on' : '') + '" data-act="d-every" data-v="1">Chaque semaine</button><button type="button" class="chip' + (D.rEvery === 2 ? ' on' : '') + '" data-act="d-every" data-v="2">Une semaine sur deux</button>' +
+              (D.rEvery > 2 ? '<button type="button" class="chip on" data-act="d-every" data-v="' + D.rEvery + '">Toutes les ' + D.rEvery + ' semaines</button>' : '') + '</div>' +
               '<div class="chips"><button type="button" class="chip' + (D.rEnd === 'none' ? ' on' : '') + '" data-act="d-end" data-v="none">Sans fin</button><button type="button" class="chip' + (D.rEnd === 'count' ? ' on' : '') + '" data-act="d-end" data-v="count">Nombre de séances</button><button type="button" class="chip' + (D.rEnd === 'until' ? ' on' : '') + '" data-act="d-end" data-v="until">Jusqu\'au</button></div>' +
               (D.rEnd === 'count' ? '<label class="mini-l">Séances<input type="number" min="1" max="200" data-f="rCount" value="' + D.rCount + '"></label>' : '') +
               (D.rEnd === 'until' ? '<label class="mini-l">Dernier jour<input type="date" data-f="rUntil" value="' + esc(D.rUntil) + '"></label>' : '') + '</div>';
@@ -2220,7 +2284,8 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
           '<select data-r="mb" data-i="' + i + '" aria-label="Marge avant ce créneau">' + margeOptions(s.mb === undefined ? '' : String(s.mb), +((typeById('coaching') || {}).margeAv) || 0, { slot: 'Avant' }) + '</select>' +
           '<select data-r="m" data-i="' + i + '" aria-label="Marge après ce créneau">' + margeOptions(s.m === undefined ? '' : String(s.m), +((typeById('coaching') || {}).marge) || 0, { slot: 'Après' }) + '</select></div></div>';
       }).join('') + '</div><button type="button" class="link" data-act="r-add">' + ic('plus', 'mini') + ' Ajouter un créneau</button>' +
-        '<div class="chips"><button type="button" class="chip' + (F.every === 1 ? ' on' : '') + '" data-act="r-every" data-v="1">Chaque semaine</button><button type="button" class="chip' + (F.every === 2 ? ' on' : '') + '" data-act="r-every" data-v="2">Une semaine sur deux</button></div>' +
+        '<div class="chips"><button type="button" class="chip' + (F.every === 1 ? ' on' : '') + '" data-act="r-every" data-v="1">Chaque semaine</button><button type="button" class="chip' + (F.every === 2 ? ' on' : '') + '" data-act="r-every" data-v="2">Une semaine sur deux</button>' +
+        (F.every > 2 ? '<button type="button" class="chip on" data-act="r-every" data-v="' + F.every + '">Toutes les ' + F.every + ' semaines</button>' : '') + '</div>' +
         '<div class="lbl">Fin</div><div class="chips"><button type="button" class="chip' + (F.end === 'none' ? ' on' : '') + '" data-act="r-end" data-v="none">Sans fin</button><button type="button" class="chip' + (F.end === 'count' ? ' on' : '') + '" data-act="r-end" data-v="count">Pack de séances</button><button type="button" class="chip' + (F.end === 'until' ? ' on' : '') + '" data-act="r-end" data-v="until">Jusqu\'au</button></div>';
       if (F.end === 'count') h += '<div class="grid2"><label class="mini-l">Séances dans le pack<input type="number" min="1" max="300" data-r="count" value="' + F.count + '"></label><label class="mini-l">Déjà faites<input type="number" min="0" max="300" data-r="offset" value="' + F.offset + '"></label></div>';
       if (F.end === 'until') h += '<label class="mini-l">Dernier jour<input type="date" data-r="until" value="' + esc(F.until) + '"></label>';
@@ -3135,9 +3200,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       case 'task-toggle': toggleTask(el); break;
       case 'task-open': { var to = taskById(el.getAttribute('data-i')); if (to) openTask(to); break; }
       case 'tf-date': { var tfd = el.closest('form').date; tfd.value = el.getAttribute('data-v'); renderTfRep(); break; }
-      case 'tf-rep': S.tf.rep = el.getAttribute('data-v'); $$('[data-act=tf-rep]').forEach(function (b) { b.classList.toggle('on', b === el); }); renderTfRep(); break;
       case 'tf-wd': { var F2 = S.tf, ds2 = $('form[data-form=taskedit]').date.value || today(), l2 = (F2.wds || [wd(ds2)]).slice(), w2 = +el.getAttribute('data-v'), j2 = l2.indexOf(w2); if (j2 >= 0) { if (l2.length > 1) l2.splice(j2, 1); } else l2.push(w2); F2.wds = l2.sort(); renderTfRep(); break; }
-      case 'rf-rep': S.rf.rep = el.getAttribute('data-v'); $$('[data-act=rf-rep]').forEach(function (b) { b.classList.toggle('on', b === el); }); renderRfRep(); break;
       case 'rf-wd': { var R2 = S.rf, l3 = (R2.wds.length ? R2.wds : [wd(today())]).slice(), w3 = +el.getAttribute('data-v'), j3 = l3.indexOf(w3); if (j3 >= 0) { if (l3.length > 1) l3.splice(j3, 1); } else l3.push(w3); R2.wds = l3.sort(); renderRfRep(); break; }
       case 'rule-new': openRule({}); break;
       case 'rule-open': {
@@ -3163,12 +3226,6 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         break;
       }
       case 'task-del': { var ti = el.getAttribute('data-i'); act(el, call('deleteTask', { i: ti }), 'Tâche supprimée', function () { closeSheet(); if (S.tasks) S.tasks = S.tasks.filter(function (k) { return k.i !== ti; }); dropTaskLocal(ti); render(); }).catch(function () { }); break; }
-      case 'd-trep': {
-        var tv = el.getAttribute('data-v');
-        D.repeat = tv !== 'none'; D.rFreq = tv === 'month' ? 'month' : 'week'; D.rEvery = tv === 'week2' ? 2 : 1; D.locked.repeat = true;
-        if (D.repeat && !D.date) { D.date = today(); D.locked.date = true; }
-        renderAddBody(); break;
-      }
       case 'off-del': act(el, call('deleteEvent', { c: el.getAttribute('data-c'), i: el.getAttribute('data-i') }), 'Congés supprimés', function () { S.offList = null; S.conflicts = null; refresh(); }).catch(function () { }); break;
       case 'share-copy': copyText(shareLink(el.getAttribute('data-key'))); break;
       case 'share-revoke': act(el, call('revokeShare', { id: el.getAttribute('data-id') }), 'Lien coupé', function () { S.shares = null; render(); }).catch(function () { }); break;
@@ -3249,7 +3306,11 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     }
   });
   document.addEventListener('change', function (ev) {
-    var el = ev.target, f = el.getAttribute('data-f');
+    var el = ev.target, f = el.getAttribute('data-f'), rw = el.getAttribute('data-rep');
+    if (rw) { repChange(rw, el.value); return; }
+    if (el.name === 'start' && el.closest('form[data-form=rule]')) { rfNext(); return; }
+    if (el.name === 'date' && el.closest('form[data-form=taskedit]')) { renderTfRep(); return; }
+    if (el.name === 'mday' && el.closest('form[data-form=rule]')) { S.rf.mday = +el.value; rfNext(); return; }
     if (f && D && (f === 'marge' || f === 'margeAv')) { D[f] = el.value === '' ? null : +el.value; return; }
     if (f && D) {
       if (el.type === 'checkbox') { D[f] = el.checked; D.locked[f] = true; if (f === 'repeat' && el.checked && !D.rWds) D.rWds = [wd(D.date)]; }
@@ -3348,14 +3409,16 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       if (scopeAll && (title2 !== F.t0 || notes2 !== F.n0)) { chain = chain.then(function () { return call('saveTaskRule', { id: F.rid, title: title2, notes: notes2 }); }); msg = 'Répétition mise à jour'; }
       else if (!F.rid && F.rep !== 'none') {
         var sd = date2 || today();
-        chain = chain.then(function () { return call('saveTaskRule', { title: title2, notes: notes2, freq: F.rep === 'month' ? 'month' : 'week', every: F.rep === 'week2' ? 2 : 1, wds: F.wds || [wd(sd)], mday: +sd.slice(8, 10), start: sd, task: ti2 }); });
-        msg = 'Tâche récurrente : ' + repTxt(F.rep === 'month' ? 'month' : 'week', F.rep === 'week2' ? 2 : 1, F.wds, sd);
+        var fo = repOf(F.rep);
+        chain = chain.then(function () { return call('saveTaskRule', { title: title2, notes: notes2, freq: fo.freq, every: fo.every, wds: F.wds || [wd(sd)], mday: +sd.slice(8, 10), start: sd, task: ti2 }); });
+        msg = 'Tâche récurrente : ' + repTxt(fo.freq, fo.every, F.wds, sd);
       }
       act(btn, chain, msg, function () { closeSheet(); S.tasks = null; S.rules = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh(); }).catch(function () { });
     } else if (kind === 'rule') {
       var R = S.rf, rid2 = f.getAttribute('data-id'), st0 = f.start.value || today();
-      var body2 = { title: f.title.value.trim(), notes: f.notes.value, freq: R.rep === 'month' ? 'month' : 'week', every: R.rep === 'week2' ? 2 : 1 };
-      if (R.rep === 'month') body2.mday = f.mday ? +f.mday.value : +st0.slice(8, 10);
+      var ro2 = repOf(R.rep) || { freq: 'week', every: 1 };
+      var body2 = { title: f.title.value.trim(), notes: f.notes.value, freq: ro2.freq, every: ro2.every };
+      if (ro2.freq === 'month') body2.mday = f.mday ? +f.mday.value : +st0.slice(8, 10);
       else body2.wds = R.wds.length ? R.wds : [wd(st0)];
       if (rid2) { body2.id = rid2; body2.from = st0; } else body2.start = st0;
       act(btn, call('saveTaskRule', body2), function (r) { return (rid2 ? 'Répétition mise à jour : ' : 'Tâche récurrente : ') + r.rule.resume; }, function () {
