@@ -400,6 +400,8 @@ details.card > summary::-webkit-details-marker { display: none; }
 .lf-q input:focus-visible { outline: none; }
 .lf-q:focus-within { outline: 2px solid var(--acc); outline-offset: 1px; }
 .lf-q .ic { color: var(--mut); width: 19px; height: 19px; }
+.lf-mois { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 13.5px; }
+.lf-mois select { width: auto; flex: 0 1 240px; min-height: 40px; padding: 7px 10px; font-size: 15px; font-weight: 600; color: var(--ink); text-transform: none; }
 .lf-box { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .lf-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 44px; font-size: 14.5px; }
 .lf-box > summary::-webkit-details-marker { display: none; }
@@ -2353,10 +2355,18 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
 
   // ------------------------------------------------------------------ liste (tout ce qui est prévu, filtrable)
   var LIST_DAYS = [[7, '7 jours'], [14, '14 jours'], [28, '4 semaines'], [91, '3 mois']];
-  function lf() { if (!S.lf) S.lf = { days: 28, only: null, off: null, cid: '', q: '', fid: '' }; return S.lf; }
+  function lf() { if (!S.lf) S.lf = { days: 28, mo: false, month: '', only: null, off: null, cid: '', q: '', fid: '' }; return S.lf; }
+  // Mois complet : du 1er au dernier jour du mois choisi (jours passés compris) ; sinon à partir d'aujourd'hui.
+  function nextMonth(m) { var y = +m.slice(0, 4), n = +m.slice(5, 7); return n === 12 ? (y + 1) + '-01' : y + '-' + pad(n + 1); }
+  function addMonth(m, k) { var y = +m.slice(0, 4), n = +m.slice(5, 7) - 1 + k; return (y + Math.floor(n / 12)) + '-' + pad((n % 12 + 12) % 12 + 1); }
+  function lfRange(F) {
+    if (F.mo) { var m = F.month || today().slice(0, 7); return [m + '-01', nextMonth(m) + '-01']; }
+    return [today(), addDays(today(), F.days)];
+  }
+  function monthLabel(m) { return cap(MOIS[+m.slice(5, 7) - 1]) + ' ' + m.slice(0, 4); }
   function normQ(x) { return window.MPParser.normText(String(x || '').toLowerCase()); }
   function loadList() {
-    var F = lf(), from = today(), to = addDays(from, F.days), key = from + '|' + to;
+    var F = lf(), rg = lfRange(F), from = rg[0], to = rg[1], key = from + '|' + to;
     if (S.list && S.list.key === key && !S.list.stale) return;
     if (S.listLoading === key) return;
     S.listLoading = key;
@@ -2413,8 +2423,9 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     return out;
   }
   function renderList() {
-    var F = lf();
-    if (!S.list || S.list.stale) loadList();
+    var F = lf(), rg = lfRange(F), rkey = rg[0] + '|' + rg[1];
+    // Nouvelle période (7 j, 3 mois, autre mois…) : on relit le planning sur cette période.
+    if (!S.list || S.list.stale || S.list.key !== rkey) loadList();
     var h = '<div class="pad list">';
     // Filtres enregistrés
     var saved = st().filters || [];
@@ -2424,9 +2435,16 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     }).join('') : '<span class="mut small">Pas encore de filtre enregistré.</span>') +
       (saved.length ? '<button type="button" class="chip ghost" data-act="lf-edit">' + (S.lfEdit ? 'Terminé' : 'Gérer') + '</button>' : '') + '</div></div>';
     // Période, recherche
-    h += '<div class="chips">' + LIST_DAYS.map(function (x) { return '<button type="button" class="chip' + (F.days === x[0] ? ' on' : '') + '" data-act="lf-days" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="chips">' + LIST_DAYS.map(function (x) { return '<button type="button" class="chip' + (!F.mo && F.days === x[0] ? ' on' : '') + '" data-act="lf-days" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+      '<button type="button" class="chip' + (F.mo ? ' on' : '') + '" data-act="lf-month">Mois complet</button></div>';
+    if (F.mo) {
+      var mCur = F.month || today().slice(0, 7), mList = [];
+      for (var mk = -12; mk <= 12; mk++) mList.push(addMonth(today().slice(0, 7), mk));
+      if (mList.indexOf(mCur) < 0) mList.push(mCur), mList.sort();
+      h += '<label class="mini-l lf-mois">Mois<select data-lm="1">' + mList.map(function (m) { return '<option value="' + m + '"' + (m === mCur ? ' selected' : '') + '>' + monthLabel(m) + '</option>'; }).join('') + '</select></label>';
+    }
     h += '<div class="lf-q">' + ic('search') + '<input type="search" data-lq="1" value="' + esc(F.q) + '" placeholder="Rechercher (titre, lieu, notes)" aria-label="Rechercher dans la liste"></div>';
-    if (!S.list) return h + '<div class="empty"><span class="spin dark"></span>Lecture de ton planning…</div></div>';
+    if (!S.list || S.list.key !== rkey) return h + '<div class="empty"><span class="spin dark"></span>Lecture de ton planning…</div></div>';
     var items = listItems(), counts = {}, q = normQ(F.q);
     items.forEach(function (x) { counts[x.k] = (counts[x.k] || 0) + 1; });
     var keys = Object.keys(counts).sort(function (a, b) { return a === 'task' ? 1 : b === 'task' ? -1 : catInfo(a).label.localeCompare(catInfo(b).label, 'fr'); });
@@ -3125,14 +3143,15 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       case 'pend-drop-go': { var pp = pAttr(el); act(el, call('dropPending', { sid: pp.sid || undefined, key: pp.key, pid: pp.pid || undefined, mode: el.getAttribute('data-mode') }), 'Séance abandonnée', function () { closeSheet(); refresh(); }).catch(function () { }); break; }
       case 'todo-reload': S.conflicts = null; refresh({ conflicts: true }); break;
       case 'list-reload': if (S.list) S.list.stale = true; render(); break;
-      case 'lf-days': lf().days = +el.getAttribute('data-v'); lf().fid = ''; render(); break;
+      case 'lf-days': lf().days = +el.getAttribute('data-v'); lf().mo = false; lf().fid = ''; render(); break;
+      case 'lf-month': lf().mo = true; lf().month = lf().month || today().slice(0, 7); lf().fid = ''; render(); break;
       case 'lf-cat': lfToggle(el.getAttribute('data-k')); render(); break;
       case 'lf-all': lf().only = null; lf().off = []; lf().fid = ''; render(); break;
       case 'lf-none': lf().only = []; lf().fid = ''; render(); break;
       case 'lf-edit': S.lfEdit = !S.lfEdit; render(); break;
       case 'lf-apply': {
         var fx = (st().filters || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
-        if (fx) S.lf = { days: fx.days || 28, only: fx.only ? fx.only.slice() : null, off: fx.off ? fx.off.slice() : [], cid: fx.cid || '', q: fx.q || '', fid: fx.id };
+        if (fx) S.lf = { days: fx.days || 28, mo: !!fx.mo, month: fx.mo && lf().mo ? lf().month : '', only: fx.only ? fx.only.slice() : null, off: fx.off ? fx.off.slice() : [], cid: fx.cid || '', q: fx.q || '', fid: fx.id };
         render(); break;
       }
       case 'lf-del': {
@@ -3146,6 +3165,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         openSheet(sheetHead('Enregistrer ce filtre', 'Il apparaîtra en haut de la liste, sur tous tes appareils.') +
           '<form class="form" data-form="lfsave"><label>Nom<input name="name" value="' + esc(cur2 ? cur2.name : '') + '" placeholder="Coachings, cours Human, tâches…" required autocomplete="off"></label>' +
           (cur2 ? '<label class="check"><input type="checkbox" name="replace" checked> Remplacer « ' + esc(cur2.name) + ' »</label>' : '') +
+          '<p class="mut small">Période : ' + (lf().mo ? 'mois complet (le mois en cours, ou celui déjà choisi dans la liste)' : esc((LIST_DAYS.filter(function (x) { return x[0] === lf().days; })[0] || [0, '4 semaines'])[1])) + '</p>' +
           '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>', { focus: 'input[name=name]' });
         break;
       }
@@ -3295,6 +3315,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       return;
     }
     if (el.hasAttribute('data-lc')) { lf().cid = el.value; lf().fid = ''; renderMain(); return; }
+    if (el.hasAttribute('data-lm')) { lf().month = el.value; renderMain(); return; } // le filtre enregistré reste choisi
     if (el.hasAttribute('data-dw')) { dispoInput(el); return; }
     if (el.getAttribute('data-f') === 'search') { S.search = el.value; var pos = el.selectionStart; renderMain(); var s2 = $('.search'); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) { } } return; }
     var f = el.getAttribute('data-f');
@@ -3438,7 +3459,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     } else if (kind === 'lfsave') {
       var F3 = lf(), name = f.name.value.trim();
       if (!name) return;
-      var nf = { id: F3.fid && f.replace && f.replace.checked ? F3.fid : '', name: name, only: F3.only, off: F3.off || defaultOff(), cid: F3.cid, q: F3.q, days: F3.days };
+      var nf = { id: F3.fid && f.replace && f.replace.checked ? F3.fid : '', name: name, only: F3.only, off: F3.off || defaultOff(), cid: F3.cid, q: F3.q, days: F3.days, mo: F3.mo ? 1 : 0 };
       var lst = (st().filters || []).filter(function (x) { return x.id !== nf.id; }).concat([nf]);
       act(btn, call('saveSettings', { st: { filters: lst } }), 'Filtre « ' + name + ' » enregistré', function (r) {
         if (S.boot) S.boot.st.filters = r.st.filters;
