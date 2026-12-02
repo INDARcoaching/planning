@@ -408,6 +408,23 @@ details.card > summary::-webkit-details-marker { display: none; }
 .lf-box > summary span { margin-left: auto; color: var(--mut); font-size: 13.5px; text-align: right; }
 .lf-box[open] > summary { border-bottom: 1px solid var(--line); }
 .lf-box > .chips, .lf-box > label { margin: 10px 12px; }
+/* Récap des heures (onglet Liste) */
+.rc-box { margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.rc-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 12px; min-height: 44px; font-size: 14.5px; }
+.rc-box > summary::-webkit-details-marker { display: none; }
+.rc-box > summary span { margin-left: auto; color: var(--ink); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rc-box[open] > summary { border-bottom: 1px solid var(--line); }
+.rc-t { width: calc(100% - 24px); margin: 4px 12px 2px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rc-t th { padding: 8px 4px 6px; font-size: 12px; font-weight: 600; color: var(--mut); text-align: right; white-space: nowrap; }
+.rc-t td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.rc-t th:first-child, .rc-t td:first-child { text-align: left; white-space: normal; padding-left: 0; }
+.rc-t td:last-child, .rc-t th:last-child { padding-right: 0; }
+.rc-t td i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
+.rc-t tr.sub td { border-top: 0; padding-top: 2px; padding-bottom: 4px; font-size: 13px; color: var(--mut); }
+.rc-t tr.sub td:first-child { padding-left: 16px; }
+.rc-t tr.tot td { border-top: 2px solid var(--line); font-weight: 700; }
+.rc-note { margin: 8px 12px 0; }
+.rc-act { display: flex; justify-content: flex-end; margin: 8px 12px 12px; }
 .chip.cat i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .chip.cat small { color: inherit; opacity: .65; font-weight: 600; }
 .chip.cat:not(.on) { opacity: .55; text-decoration: line-through; }
@@ -2473,6 +2490,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     h += '<div class="lf-sum"><span><b>' + plural(nE, 'créneau', 'créneaux') + '</b>' + (mins ? ' · ' + fDur(mins) : '') + (nT ? ' · ' + plural(nT, 'tâche') : '') + '</span>' +
       (S.role === 'admin' ? '<button type="button" class="link" data-act="lf-save">' + ic('filter', 'mini') + ' Enregistrer ce filtre</button>' : '') + '</div>';
     if (!vis.length) return h + '<div class="empty">Rien avec ces filtres sur la période.</div></div>';
+    if (S.role === 'admin') h += recapBox(vis, items, F, rg);
     // Par jour
     var byDay = {};
     vis.forEach(function (x) { (byDay[x.d] = byDay[x.d] || []).push(x); });
@@ -2496,6 +2514,72 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       }).join('') + '</div></section>';
     });
     return h + '</div>';
+  }
+  // Récap des heures de ce qui est affiché : par catégorie, et par coaché pour les coachings.
+  // Durées des créneaux (sans les marges) ; journées entières et tâches à part ; « Faites » = déjà terminés (mois en cours).
+  function recapData(vis, F, rg) {
+    var now = nowP(), R = { rows: [], tot: { n: 0, m: 0, p: 0 }, nAd: 0, nT: 0, spans: !!F.mo && rg[0] <= today() && today() < rg[1] };
+    var cats = {};
+    vis.forEach(function (x) {
+      if (x.task) { R.nT++; return; }
+      if (x.ad) { R.nAd++; return; }
+      var m = Math.max(0, minsBetween(x.e.s, x.e.e)), past = x.e.e < now;
+      var c = cats[x.k] || (cats[x.k] = { k: x.k, n: 0, m: 0, p: 0, sub: {} });
+      [c, R.tot].forEach(function (o) { o.n++; o.m += m; if (past) o.p += m; });
+      if (x.k === 'type:coaching') {
+        var sk = x.e.cid || '', so = c.sub[sk] || (c.sub[sk] = { n: 0, m: 0, p: 0 });
+        so.n++; so.m += m; if (past) so.p += m;
+      }
+    });
+    var byM = function (a, b) { return b.m - a.m || a.label.localeCompare(b.label, 'fr'); };
+    R.rows = Object.keys(cats).map(function (k) {
+      var c = cats[k], ci = catInfo(k), sks = Object.keys(c.sub);
+      c.label = ci.label; c.color = ci.color;
+      c.subs = sks.some(function (x) { return x; }) ? sks.map(function (x) {
+        var o = c.sub[x], co = x ? coachee(x) : null;
+        o.label = co ? cName(co) : x ? 'Coaché retiré' : 'Sans coaché';
+        return o;
+      }).sort(byM) : [];
+      return c;
+    }).sort(byM);
+    return R;
+  }
+  function decH(m) { return (Math.round(m / 60 * 100) / 100).toLocaleString('fr-FR') + ' h'; }
+  function recapText(R, title, filtered) {
+    var line = function (lab, o, ind) {
+      return (ind ? '   ' : '') + lab + ' : ' + plural(o.n, 'créneau', 'créneaux') + ' · ' + fDur(o.m) + (o.m % 60 ? ' (' + decH(o.m) + ')' : '') +
+        (R.spans && o.p !== o.m ? ' · faites : ' + (o.p ? fDur(o.p) : '0 h') : '');
+    };
+    var out = ['Récap des heures · ' + title + (filtered ? ' (filtres appliqués)' : '')];
+    R.rows.forEach(function (c) { out.push(line(c.label, c)); c.subs.forEach(function (x) { out.push(line(x.label, x, true)); }); });
+    out.push(line('Total', R.tot));
+    return out.join('\n');
+  }
+  function recapBox(vis, items, F, rg) {
+    if (S.lfRecap === undefined) S.lfRecap = lsGet('mp_recap') === 1;
+    var R = recapData(vis, F, rg);
+    if (!R.rows.length) { S.recapText = ''; return ''; }
+    var title = F.mo ? monthLabel(F.month || today().slice(0, 7)) : 'du ' + fD(rg[0]) + ' au ' + fD(addDays(rg[1], -1));
+    var filtered = !!(F.cid || normQ(F.q) || items.some(function (x) { return !x.task && !x.ad && !catOn(F, x.k); }));
+    S.recapText = recapText(R, title, filtered);
+    var col = R.spans;
+    var row = function (lab, o, cls, color) {
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + (color ? '<i style="--c:' + esc(color) + '"></i>' : '') + esc(lab) + '</td><td>' + o.n + '</td><td>' + fDur(o.m) + '</td>' +
+        (col ? '<td>' + (o.p ? fDur(o.p) : '–') + '</td>' : '') + '</tr>';
+    };
+    var h = '<details class="rc-box"' + (S.lfRecap ? ' open' : '') + '><summary>' + ic('clock', 'mini') + ' <b>Récap des heures</b><span>' + fDur(R.tot.m) + '</span></summary>';
+    h += '<table class="rc-t"><thead><tr><th>' + (F.mo ? esc(title) : 'Catégorie') + '</th><th>Créneaux</th><th>Heures</th>' + (col ? '<th>Faites</th>' : '') + '</tr></thead><tbody>';
+    R.rows.forEach(function (c) {
+      h += row(c.label, c, '', c.color);
+      c.subs.forEach(function (x) { h += row(x.label, x, 'sub'); });
+    });
+    h += row('Total', R.tot, 'tot') + '</tbody></table>';
+    var notes = ['Durée des créneaux, sans les marges.'];
+    if (col) notes.push('Faites : déjà terminés.');
+    if (R.nAd) notes.push('Hors récap : ' + plural(R.nAd, 'journée entière', 'journées entières') + '.');
+    if (filtered) notes.push('Filtres appliqués : seulement ce qui est affiché.');
+    h += '<p class="rc-note mut small">' + esc(notes.join(' ')) + '</p><div class="rc-act"><button type="button" class="btn sm" data-act="recap-copy">' + ic('copy') + ' Copier le récap</button></div></details>';
+    return h;
   }
   function lfToggle(k) {
     var F = lf();
@@ -3263,16 +3347,18 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       case 'shift-open': openShift(el.getAttribute('data-d')); break;
       case 'dispo-week': S.tab = 'more'; S.more = 'dispo'; S.dispo = { mode: 'week', week: weekKey(el.getAttribute('data-d')) }; loadDispo(); render(); window.scrollTo(0, 0); break;
       case 'copy-link': copyText(el.getAttribute('data-v')); break;
+      case 'recap-copy': if (S.recapText) copyText(S.recapText, 'Récap des heures copié', 'Copier le récap'); break;
     }
   });
   function pAttr(el) { return { sid: el.getAttribute('data-sid') || '', key: el.getAttribute('data-key') || '', pid: el.getAttribute('data-pid') || '', dur: +el.getAttribute('data-dur') || 60 }; }
-  function copyText(t) {
-    var done = function () { toast('Lien copié'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallbackCopy(t); });
-    else fallbackCopy(t);
+  function copyText(t, okMsg, title) {
+    var done = function () { toast(okMsg || 'Lien copié'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallbackCopy(t, title); });
+    else fallbackCopy(t, title);
   }
-  function fallbackCopy(t) {
-    openSheet(sheetHead('Copier le lien', '') + '<textarea class="copybox" readonly rows="4">' + esc(t) + '</textarea><p class="mut small">Sélectionne le texte et copie-le.</p>');
+  function fallbackCopy(t, title) {
+    var rows = Math.min(14, Math.max(4, t.split('\n').length + 1));
+    openSheet(sheetHead(title || 'Copier le lien', '') + '<textarea class="copybox" readonly rows="' + rows + '">' + esc(t) + '</textarea><p class="mut small">Sélectionne le texte et copie-le.</p>');
     var ta = $('.copybox'); if (ta) { ta.focus(); ta.select(); }
   }
   function toggleTask(el) {
@@ -3370,6 +3456,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   // Cartes ouvertes des réglages : gardées d'un rendu à l'autre.
   document.addEventListener('toggle', function (ev) {
     var d = ev.target;
+    if (d && d.classList && d.classList.contains('rc-box')) { S.lfRecap = d.open; lsSet('mp_recap', d.open ? 1 : 0); return; }
     if (d && d.classList && d.classList.contains('lf-box')) { S.lfOpen = d.open; return; }
     if (d && d.classList && d.classList.contains('tcard') && S.setOpen) S.setOpen[d.getAttribute('data-open')] = d.open;
   }, true);
