@@ -3340,6 +3340,9 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   document.addEventListener('change', function (ev) {
     var el = ev.target, f = el.getAttribute('data-f'), rw = el.getAttribute('data-rep');
     if (rw) { repChange(rw, el.value); return; }
+    // Menus de la liste (mois, coaché) : déjà traités à la saisie (« input ») ; filet pour les navigateurs qui n'envoient que « change ».
+    if (el.hasAttribute('data-lm')) { if (el.isConnected && lf().month !== el.value) { lf().month = el.value; renderMain(); } return; }
+    if (el.hasAttribute('data-lc')) { if (el.isConnected && lf().cid !== el.value) { lf().cid = el.value; lf().fid = ''; renderMain(); } return; }
     if (el.name === 'start' && el.closest('form[data-form=rule]')) { rfNext(); return; }
     if (el.name === 'date' && el.closest('form[data-form=taskedit]')) { renderTfRep(); return; }
     if (el.name === 'mday' && el.closest('form[data-form=rule]')) { S.rf.mday = +el.value; rfNext(); return; }
