@@ -305,6 +305,11 @@ input[type=checkbox], input[type=radio] { min-height: 0; width: auto; }
 .chip.person i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .chip.day { min-width: 46px; }
 .chip .ic { width: 16px; height: 16px; }
+/* Bouton-menu « Autre… » dans une rangée de boutons (durée au choix) */
+.chip.chip-sel { position: relative; padding: 0; }
+.chip.chip-sel select { width: auto; min-height: 36px; padding: 0 30px 0 13px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.chip.chip-sel::after { content: ''; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.chip.chip-sel select option { color: var(--ink); background: var(--card); }
 .types .chip { min-height: 36px; }
 .qa { margin: 2px 0 12px; }
 .qa-in { font-size: 17px; min-height: 52px; border: 2px solid var(--ink); border-radius: 14px; }
@@ -577,6 +582,15 @@ body.demo .hdr::after { content: "Démo · données fictives"; position: absolut
 /* --- lien de partage : nom au-dessus du mois --- */
 body.share .hdr-l { flex-direction: column; align-items: flex-start; gap: 0; }
 body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Alertes (v1.5) */
+.ic.al-i { width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px; color: var(--mut); }
+.al-on { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; color: var(--ok, #1e8e3e); }
+.al-on .ic { width: 18px; height: 18px; }
+.al-ch { margin: 6px 0 4px; }
+.dev-l { display: grid; gap: 10px; }
+.dev { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; }
+.dev small { font-size: 12.5px; }
 
 </style>
 </head>
@@ -895,7 +909,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
   var JOURS_1 = ['', 'L', 'M', 'M', 'J', 'V', 'S', 'D'];
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  var DURS = [30, 45, 60, 75, 90, 120];
+  var DURS = [30, 45, 60, 75, 90, 120], DUR_MAX = 720;
   var MARGES = [0, 5, 10, 15, 20, 30, 45, 60];
   var DEMO = !!window.MP_DEMO;
 
@@ -978,6 +992,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     sheet: '<path d="M5 4h14v16H5zM5 9h14M5 14h14M10 9v11"/>',
     out: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    bell: '<path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.7 2.2H4.5z"/><path d="M10 21a2.1 2.1 0 0 0 4 0"/>',
     bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
     rows: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/>',
     filter: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>',
@@ -1321,7 +1336,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     } else if (S.tab === 'list') {
       h = '<div class="hdr-l"><h1>Liste</h1></div><div class="hdr-r"><button class="ib" data-act="list-reload" aria-label="Actualiser">' + ic('sync') + '</button></div>';
     } else if (S.tab === 'more') {
-      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités' };
+      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités', alerts: 'Alertes' };
       h = S.more
         ? '<div class="hdr-l"><button class="back" data-act="more-back">' + ic('left') + ' Plus</button><h1 class="sub">' + titles[S.more] + '</h1></div>'
         : '<div class="hdr-l"><h1>Plus</h1></div>';
@@ -1450,7 +1465,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         var conf = S.role === 'admin' && conflictsOf(e).length, offF = S.role === 'admin' && offFlag(e, it);
         list += '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.e < nowP() ? ' done' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>' +
-          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + '</span><span class="it-s">' + esc(itemSub(e)) + '</span></span>' +
+          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined && S.role === 'admin' ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + esc(itemSub(e)) + '</span></span>' +
           (conf ? '<span class="flag" title="Chevauchement">' + ic('warn') + '</span>' : '') +
           (offF ? '<span class="flag" title="Pendant tes congés : à traiter">' + ic('sun') + '</span>' : '') +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
@@ -1660,7 +1675,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
           'style="top:' + top + 'px;height:' + ht + 'px;left:calc(' + (x.col / x.n * 100) + '% + 1px);width:calc(' + (100 / x.n) + '% - 3px);--c:' + esc(evColor(e)) + '">' +
           '<span class="tl-et">' + e.s.slice(11) + (conf ? ' ' + ic('warn', 'mini') : '') + (offF ? ' ' + ic('sun', 'mini') : '') + (e.k === 'session' ? ' ' + ic('rep', 'mini') : '') +
-          (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
+          (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + (S.role === 'admin' && e.al !== undefined ? ' ' + ic('bell', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
           (ht >= 52 && e.l ? '<span class="tl-el">' + esc(e.l) + '</span>' : '') + '</button>';
         if (S.role === 'admin' && e.mgb && x.sm > h0 * 60) {
           var mbs = Math.max(x.sm - e.mgb, h0 * 60), mbh = (x.sm - mbs) * hpx / 60;
@@ -1757,6 +1772,10 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       var why = e.mgx !== undefined || e.mgbx !== undefined ? (e.app ? 'choisies pour ce créneau' : 'réglées pour ce cours') : e.mgt ? 'réglées pour tous les « ' + dispT(e) + ' »' : '';
       dl += '<div class="row">' + ic('clock') + '<span>' + (mgTxt(e.mgb, e.mg) ? 'Marges : ' + mgTxt(e.mgb, e.mg) : 'Pas de marge') + (why ? ' <span class="mut">(' + esc(why) + ')</span>' : '') + '</span></div>';
     }
+    if (S.role === 'admin' && !e.ad && e.al !== undefined) {
+      dl += '<div class="row">' + ic('bell') + '<span>Alerte ' + esc(alLabel(+e.al).toLowerCase()) + ' <span class="mut">(' + esc(alWhen(e)) + ')</span>' +
+        (S.boot && S.boot.push === 0 ? ' <span class="warn-t">· aucun appareil ne reçoit les alertes (Plus › Alertes)</span>' : '') + '</span></div>';
+    }
     if (e.n && e.k !== 'session') dl += '<div class="row notes">' + esc(e.n) + '</div>';
     if (S.role === 'admin' && e.todo !== undefined) {
       dl += '<div class="note todo">' + ic('inbox') + '<div><b>À traiter</b>' + (e.todo ? ' : ' + esc(e.todo) : '') +
@@ -1792,6 +1811,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         a += abtn('edit-open', k, 'edit', 'Modifier') + abtn('del-open', k, 'trash', 'Supprimer');
       }
     }
+    if (S.role === 'admin' && !e.ad && e.k !== 'off' && e.e > nowP()) a += abtn('al-open', k, 'bell', e.al === undefined ? 'Alerte' : 'Alerte : ' + alLabel(+e.al).toLowerCase());
     if (S.role === 'admin' && e.ro && !e.ad) a += abtn('mg-open', k, 'clock', 'Marges avant / après');
     if (S.role === 'admin' && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
     if (S.role === 'admin' && e.app && !e.ro) {
@@ -1829,8 +1849,11 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     h += '<div class="sh-foot"><button class="btn primary" type="submit">Déplacer</button></div></form>';
     openSheet(h);
   }
-  function durOptions(cur) {
-    var list = DURS.slice();
+  // Durées au choix : de 15 min à 12 h, par quart d'heure (+ la durée actuelle si elle tombe entre deux).
+  // max = 600 pour les durées habituelles (types, coachés, séances fixes : 10 h max côté serveur).
+  function durOptions(cur, max) {
+    var list = [];
+    for (var d = 15; d <= (max || DUR_MAX); d += 15) list.push(d);
     if (cur && list.indexOf(cur) < 0) list.push(cur);
     list.sort(function (a, b) { return a - b; });
     return list.map(function (d) { return '<option value="' + d + '"' + (d === cur ? ' selected' : '') + '>' + fDur(d) + '</option>'; }).join('');
@@ -1917,6 +1940,130 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     $('#mg-note').textContent = sc === 'one' && hasT ? 'Par défaut : le réglage de tous les « ' + F.t + ' ».' : 'Par défaut : les marges de l\'agenda ' + F.cal + ' (Réglages › Agendas).';
   }
 
+  // ------------------------------------------------------------------ alertes (v1.5)
+  // Une alerte se pose à la main sur un créneau (« N min avant ») ; les appareils s'abonnent dans Plus › Alertes.
+  var AL_CHOICES = [0, 5, 10, 15, 30, 45, 60, 90, 120, 180, 1440], AL_DEFS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 1440];
+  function alPrefs() {
+    var a = st().alerts || {};
+    return { def: AL_DEFS.indexOf(+a.def) >= 0 ? +a.def : 30, tasks: a.tasks !== false, taskTime: /^\d\d:\d\d$/.test(a.taskTime || '') ? a.taskTime : '07:00' };
+  }
+  function alLabel(m) { return m === 0 ? 'À l\'heure' : m === 1440 ? 'La veille' : fDur(m) + ' avant'; }
+  function alWhen(e) { var f = addMinL(e.s, -e.al); return (f.slice(0, 10) !== e.s.slice(0, 10) ? fD(f.slice(0, 10)) + ' à ' : 'à ') + f.slice(11, 16); }
+  function openAlert(e) {
+    var k = regS(e), cur = e.al === undefined ? null : +e.al, def = alPrefs().def, list = [def].concat(AL_CHOICES.filter(function (m) { return m !== def; }));
+    var h = sheetHead('Alerte', esc(e.t) + ' · ' + esc(fDT(e.s)));
+    h += '<p class="mut small">Une notification sur ton téléphone avant ce créneau. Touche un délai :</p><div class="chips al-ch">' + list.map(function (m) {
+      return '<button type="button" class="chip' + (cur === m ? ' on' : m === def && cur === null ? ' accent' : '') + '" data-act="al-set" data-k="' + k + '" data-m="' + m + '">' + (m === def ? ic('bell') : '') + esc(alLabel(m)) + '</button>';
+    }).join('') + '</div>';
+    if (cur !== null) h += '<div class="sh-foot"><button type="button" class="btn ghost" data-act="al-set" data-k="' + k + '" data-m="">Retirer l\'alerte</button></div>';
+    if (S.boot && !S.boot.push) h += '<div class="note warn">' + ic('warn') + '<div>Aucun appareil ne reçoit encore les alertes. Active-les sur ton téléphone : <button class="link" data-act="more-go" data-p="alerts">Plus › Alertes</button>.</div></div>';
+    openSheet(h);
+  }
+  function setAlLocal(c, i, al) {
+    var upd = function (x) { if (x.c === c && x.i === i) { if (al === null || al === undefined) delete x.al; else x.al = al; } };
+    Object.keys(S.weeks).forEach(function (k) { (S.weeks[k].events || []).forEach(upd); });
+    if (S.list) (S.list.events || []).forEach(upd);
+  }
+  // Notifications de cet appareil (Web Push) : service worker sw.js à côté de la page.
+  function pushOk() {
+    if (DEMO) return !!window.MP_FAKE_PUSH;
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+  }
+  function pushPerm() { try { return Notification.permission; } catch (e) { return 'default'; } }
+  function b64uToU8(x) {
+    x = String(x).replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '=';
+    var b = atob(x), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  }
+  function u8ToB64u(buf) {
+    var u = new Uint8Array(buf), x = '';
+    for (var i = 0; i < u.length; i++) x += String.fromCharCode(u[i]);
+    return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function deviceName() {
+    var ua = navigator.userAgent || '';
+    return /Android/i.test(ua) ? 'Téléphone Android' : /iPhone|iPad/i.test(ua) ? 'iPhone' : /Macintosh|Mac OS X/i.test(ua) ? 'Mac' : /Windows/i.test(ua) ? 'PC' : 'Appareil';
+  }
+  function swReg() { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+  function pushSubscribe(reg, pub) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      var cur = sub && sub.options && sub.options.applicationServerKey ? u8ToB64u(sub.options.applicationServerKey) : '';
+      if (sub && cur && cur !== pub) return sub.unsubscribe().then(function () { return null; });
+      return sub;
+    }).then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToU8(pub) }); });
+  }
+  function pushSend(sub) {
+    var j = sub.toJSON(), old = lsGet('mp_push');
+    return call('pushSub', { ep: j.endpoint, k: j.keys.p256dh, a: j.keys.auth, n: deviceName(), old: old && old !== j.endpoint ? old : undefined }).then(function (r) {
+      lsSet('mp_push', j.endpoint); S.devices = r.devices; if (S.boot) S.boot.push = r.devices.length;
+      return r;
+    });
+  }
+  function pushEnable() {
+    if (!pushOk()) return Promise.reject(new Error('Ce navigateur ne permet pas les notifications.'));
+    return Promise.resolve(Notification.requestPermission()).then(function (perm) {
+      if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Notifications bloquées : autorise-les pour ce site dans les réglages du navigateur.' : 'Notifications non autorisées.');
+      return Promise.all([swReg(), call('pushKey', {})]);
+    }).then(function (r) { return pushSubscribe(r[0], r[1].pub); }).then(pushSend);
+  }
+  function pushDisable() {
+    var ep = lsGet('mp_push');
+    var off = pushOk() ? navigator.serviceWorker.getRegistration().then(function (reg) { return reg && reg.pushManager.getSubscription(); })
+      .then(function (sub) { return sub && sub.unsubscribe(); }).catch(function () { }) : Promise.resolve();
+    return off.then(function () { return ep ? call('pushUnsub', { ep: ep }) : { devices: S.devices || [] }; }).then(function (r) {
+      lsDel('mp_push'); S.devices = r.devices; if (S.boot) S.boot.push = r.devices.length;
+      return r;
+    });
+  }
+  // Au démarrage : cet appareil est-il toujours abonné côté serveur ? (le navigateur peut renouveler l'abonnement) — sans bruit.
+  function pushResync() {
+    if (!pushOk() || !lsGet('mp_push') || pushPerm() !== 'granted' || S.role !== 'admin') return;
+    navigator.serviceWorker.getRegistration().then(function (reg) { return reg || swReg(); }).then(function (reg) {
+      return Promise.all([reg.pushManager.getSubscription(), call('pushDevices', {})]).then(function (r) {
+        S.devices = r[1].devices;
+        var sub = r[0], ok = sub && sub.endpoint === lsGet('mp_push') && S.devices.some(function (d) { return d.ep === sub.endpoint; });
+        if (ok) return null;
+        return call('pushKey', {}).then(function (k) { return pushSubscribe(reg, k.pub); }).then(pushSend);
+      });
+    }).catch(function () { });
+  }
+  function renderAlerts() {
+    if (!S.devices && !S.loadingDevices) {
+      S.loadingDevices = true;
+      call('pushDevices', {}).then(function (r) { S.loadingDevices = false; S.devices = r.devices; if (S.more === 'alerts') render(); })
+        .catch(function (e) { S.loadingDevices = false; S.devices = []; toast(e.message, 'err'); });
+    }
+    var A = alPrefs(), me = lsGet('mp_push'), perm = pushOk() ? pushPerm() : '', devs = S.devices || [];
+    var h = '<div class="pad"><section class="card"><h3>Sur cet appareil</h3>';
+    if (!pushOk()) h += '<p class="mut">' + (DEMO ? 'Démo : les alertes s\'activent sur ton vrai téléphone, dans l\'appli.' : 'Ce navigateur ne permet pas les notifications. Sur ton téléphone Android, ouvre Mon Planning dans Chrome (ou depuis son raccourci).') + '</p>';
+    else if (perm === 'denied') h += '<div class="note warn">' + ic('warn') + '<div>Les notifications sont bloquées pour Mon Planning sur cet appareil. Dans Chrome : ⋮ › Paramètres › Paramètres des sites › Notifications : autorise indarcoaching.github.io, puis reviens ici.</div></div>';
+    else if (me && perm === 'granted') h += '<p class="al-on">' + ic('check') + '<b>Alertes activées sur cet appareil</b></p><div class="chips"><button type="button" class="chip" data-act="push-test">' + ic('bell') + 'Envoyer une alerte test</button><button type="button" class="chip" data-act="push-off">Désactiver ici</button></div>';
+    else h += '<p class="mut">À faire une fois sur chaque appareil (ton téléphone, ton ordi) : le navigateur va te demander l\'autorisation d\'afficher des notifications.</p><button type="button" class="btn primary" data-act="push-on">' + ic('bell') + ' Activer les alertes sur cet appareil</button>';
+    h += '</section><section class="card"><h3>Appareils qui reçoivent les alertes</h3>';
+    if (!S.devices) h += '<p class="mut"><span class="spin dark"></span>Lecture…</p>';
+    else if (!devs.length) h += '<p class="mut">Aucun pour l\'instant.</p>';
+    else h += '<div class="dev-l">' + devs.map(function (d) {
+      return '<div class="dev"><b>' + esc(d.n) + (d.ep === me ? ' <span class="mut">(celui-ci)</span>' : '') + '</b><small class="mut">Depuis le ' + esc(fD(String(d.at).slice(0, 10))) +
+        (d.ok ? ' · dernier envoi ' + esc(fDT(d.ok)) : '') + '</small>' + (d.er ? '<small class="warn-t">Dernier envoi en erreur : ' + esc(d.er) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+    h += '</section><section class="card"><h3>Réglages</h3>' +
+      '<label>Délai proposé pour une alerte<select data-al="def">' + AL_DEFS.map(function (m) { return '<option value="' + m + '"' + (m === A.def ? ' selected' : '') + '>' + esc(alLabel(m)) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="check"><input type="checkbox" data-al="tasks"' + (A.tasks ? ' checked' : '') + '> Rappel des tâches du jour, chaque matin</label>' +
+      '<label>Heure du rappel des tâches<input type="time" data-al="taskTime" step="300" value="' + esc(A.taskTime) + '"' + (A.tasks ? '' : ' disabled') + '></label>' +
+      '<p class="mut small">Pour mettre une alerte sur un créneau : touche-le, puis « Alerte » (ou choisis-la en l\'ajoutant). Rien n\'est mis d\'office.</p></section></div>';
+    return h;
+  }
+  function saveAlPrefs(patch) {
+    var a = alPrefs();
+    Object.keys(patch).forEach(function (k) { a[k] = patch[k]; });
+    return call('saveSettings', { st: { alerts: a } }).then(function (r) {
+      if (S.boot) { S.boot.st = r.st; if (!DEMO) lsSet('mp_boot', S.boot); }
+      toast('Réglage des alertes enregistré');
+      if (S.more === 'alerts') render();
+    }).catch(function (e) { toast(e.message, 'err'); });
+  }
+
   // Mettre un créneau « à traiter » avec une note (il reste à sa place dans l'agenda).
   function openTodo(e) {
     var k = regS(e), when = e.ad ? fD(e.sd || String(e.s || '').slice(0, 10)) : e.s ? fDT(e.s) : '';
@@ -1942,7 +2089,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     var t = nowP(), defDate = pre.date || (S.tab === 'agenda' ? S.date : t.slice(0, 10));
     var defTime = pre.time || '';
     D = {
-      text: '', type: pre.type || null, coachee: pre.coachee || null, title: '', date: defDate, time: defTime, dur: null,
+      text: '', type: pre.type || null, coachee: pre.coachee || null, title: '', date: defDate, time: defTime, dur: null, al: null,
       allDay: false, endDate: '', location: '', notes: '', repeat: false, rWds: null, rEvery: 1, rEnd: 'none', rCount: 10, rUntil: '',
       google: null, defDate: defDate, defTime: defTime, locked: {}, more: false, marge: null, margeAv: null, color: '', rFreq: 'week'
     };
@@ -2066,9 +2213,20 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     if (t !== 'tache' && t !== 'off') {
       if (!D.allDay) {
         var dur = draftDur(t);
+        var durChip = DURS.indexOf(dur) >= 0;
         h += '<div class="lbl">Durée</div><div class="chips">' + DURS.map(function (d) {
           return '<button type="button" class="chip' + (dur === d ? ' on' : '') + '" data-act="d-dur" data-v="' + d + '">' + fDur(d) + '</button>';
-        }).join('') + '</div>';
+        }).join('') +
+          '<label class="chip chip-sel' + (durChip ? '' : ' on') + '"><select data-f="dur" aria-label="Autre durée (15 min à 12 h)">' +
+          (durChip ? '<option value="" selected>Autre…</option>' : '') + durOptions(durChip ? 0 : dur) + '</select></label></div>';
+        if (!D.repeat) {
+          var adef = alPrefs().def, alc = D.al, alOther = alc !== null && alc !== adef;
+          h += '<div class="lbl">Alerte</div><div class="chips">' +
+            '<button type="button" class="chip' + (alc === null ? ' on' : '') + '" data-act="d-al" data-v="">Aucune</button>' +
+            '<button type="button" class="chip' + (alc === adef ? ' on' : '') + '" data-act="d-al" data-v="' + adef + '">' + ic('bell') + esc(alLabel(adef)) + '</button>' +
+            '<label class="chip chip-sel' + (alOther ? ' on' : '') + '"><select data-f="al" aria-label="Autre délai d\'alerte">' + (alOther ? '' : '<option value="" selected>Autre…</option>') +
+            AL_CHOICES.filter(function (m) { return m !== adef; }).map(function (m) { return '<option value="' + m + '"' + (m === alc ? ' selected' : '') + '>' + esc(alLabel(m)) + '</option>'; }).join('') + '</select></label></div>';
+        }
         var ty0 = typeById(t) || {};
         h += '<div class="grid2"><label class="mini-l">Marge avant<select data-f="margeAv">' + margeOptions(D.margeAv === null ? '' : String(D.margeAv), +ty0.margeAv || 0) + '</select></label>' +
           '<label class="mini-l">Marge après<select data-f="marge">' + margeOptions(D.marge === null ? '' : String(D.marge), +ty0.marge || 0) + '</select></label></div>';
@@ -2161,6 +2319,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       };
       if (D.marge !== null && D.marge !== undefined && !D.allDay) body.marge = D.marge;
       if (D.margeAv !== null && D.margeAv !== undefined && !D.allDay) body.margeAv = D.margeAv;
+      if (D.al !== null && D.al !== undefined && !D.allDay && !D.repeat) body.al = D.al;
       if (D.color) body.color = D.color;
       if (D.repeat && !D.allDay) body.repeat = { wds: D.rWds || [wd(D.date)], every: D.rEvery, count: D.rEnd === 'count' ? +D.rCount : 0, until: D.rEnd === 'until' ? D.rUntil : '' };
       p = call('addEvent', body);
@@ -2290,7 +2449,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       '<div class="grid2"><label>Prénom *<input name="prenom" value="' + esc(c.prenom) + '" required autocomplete="off"></label><label>Nom<input name="nom" value="' + esc(c.nom) + '" autocomplete="off"></label></div>' +
       '<div class="grid2"><label>Téléphone<input name="tel" type="tel" value="' + esc(c.tel) + '"></label><label>Email<input name="email" type="email" value="' + esc(c.email) + '"></label></div>' +
       lieuPicker('lieu', c.lieu, { label: 'Lieu habituel des séances', none: 'Aucun', ph: 'Autre lieu (salle, visio…)' }) +
-      '<label>Durée habituelle<select name="duree">' + durOptions(c.duree || 60) + '</select></label>' +
+      '<label>Durée habituelle<select name="duree">' + durOptions(c.duree || 60, 600) + '</select></label>' +
       '<div class="lbl">Couleur dans l\'agenda</div>' + colorPicker('color', F.color) +
       '<label>Notes<textarea name="notes" rows="2">' + esc(c.notes) + '</textarea></label>' +
       '<div id="rhythm-box"></div>' +
@@ -2307,7 +2466,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       h += '<div class="slots">' + F.slots.map(function (s, i) {
         return '<div class="slot"><select data-r="wd" data-i="' + i + '" aria-label="Jour">' + [1, 2, 3, 4, 5, 6, 7].map(function (w) { return '<option value="' + w + '"' + (s.wd === w ? ' selected' : '') + '>' + cap(JOURS[w]) + '</option>'; }).join('') + '</select>' +
           '<input type="time" data-r="t" data-i="' + i + '" value="' + esc(s.t) + '" step="300" aria-label="Heure">' +
-          '<select data-r="d" data-i="' + i + '" aria-label="Durée">' + durOptions(s.d) + '</select>' +
+          '<select data-r="d" data-i="' + i + '" aria-label="Durée">' + durOptions(s.d, 600) + '</select>' +
           '<button type="button" class="ib sm" data-act="r-del" data-i="' + i + '" aria-label="Retirer ce créneau">' + ic('x') + '</button>' +
           '<div class="s2row"><select data-r="l" data-i="' + i + '" aria-label="Lieu de ce créneau"><option value="">Lieu habituel</option>' +
           lieux().concat(s.l && lieux().indexOf(s.l) < 0 ? [s.l] : []).map(function (l) { return '<option value="' + esc(l) + '"' + (s.l === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
@@ -2509,7 +2668,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
         if (S.role === 'admin' && mgShort(e)) sub.push(mgShort(e));
         return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           (x.ad ? '<span class="it-t">Journée</span>' : '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>') +
-          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + '</span><span class="it-s">' + esc(sub.join(' · ')) + '</span></span>' +
+          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + esc(sub.join(' · ')) + '</span></span>' +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
       }).join('') + '</div></section>';
     });
@@ -2712,12 +2871,14 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     if (S.more === 'settings') return renderSettings();
     if (S.more === 'help') return renderHelp();
     if (S.more === 'dispo') return renderDispo();
+    if (S.more === 'alerts') return renderAlerts();
     var b = S.boot, calLink = 'https://calendar.google.com/calendar/r' + (st().primaryCal ? '?authuser=' + encodeURIComponent(st().primaryCal) : '');
     function item(page, icon, title, sub) { return '<button class="mi" data-act="more-go" data-p="' + page + '">' + ic(icon) + '<span><b>' + title + '</b><small>' + sub + '</small></span>' + ic('right', 'chev') + '</button>'; }
     return '<div class="pad"><div class="menu">' +
       item('tasks', 'list', 'Tâches', 'Tes tâches Google, récurrentes ou non') +
       item('off', 'sun', 'Congés', 'Marque une période : ses séances arrivent dans « À traiter »') +
       item('dispo', 'clock', 'Disponibilités', 'Semaine type, semaines ajustées, jours off') +
+      item('alerts', 'bell', 'Alertes', 'Notifications sur ce téléphone, tâches du jour') +
       item('share', 'share', 'Partager mon planning', 'Liens en lecture seule, révocables') +
       item('settings', 'gear', 'Réglages', 'Types et couleurs, lieux, marges, agendas, séances fixes') +
       item('help', 'help', 'Aide', 'Comment ça marche') +
@@ -2857,7 +3018,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       if (!t.task) {
         if (t.coach) h += '<p class="mut small">Couleur : celle de chaque coaché (dans sa fiche). Lieu par défaut : celui du coaché.</p>';
         else h += '<div class="lbl">Couleur</div>' + colorPicker('tc' + i, t.color || '', { none: 'Couleur de l\'agenda', noneColor: (calById(t.cal) || {}).color, attrs: ' data-s="tcolor" data-i="' + i + '"' });
-        h += '<div class="grid3"><label>Durée<select data-s="tdur" data-i="' + i + '">' + durOptions(t.dur || 60) + '</select></label>' +
+        h += '<div class="grid3"><label>Durée<select data-s="tdur" data-i="' + i + '">' + durOptions(t.dur || 60, 600) + '</select></label>' +
           '<label>Marge avant<select data-s="tmargeav" data-i="' + i + '">' + margeOptions(String(+t.margeAv || 0), null) + '</select></label>' +
           '<label>Marge après<select data-s="tmarge" data-i="' + i + '">' + margeOptions(String(+t.marge || 0), null) + '</select></label></div>';
         h += '<label>Lieu par défaut<input data-s="tlieu" data-i="' + i + '" value="' + esc(t.lieu || '') + '" list="dl-lieux" placeholder="' + (t.coach ? 'Celui du coaché' : 'Aucun') + '"></label>';
@@ -3177,6 +3338,23 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       }
       case 'todo-open': e = evAt(el); if (e) openTodo(e); break;
       case 'mg-open': e = evAt(el); if (e) openMarges(e); break;
+      case 'al-open': e = evAt(el); if (e) openAlert(e); break;
+      case 'al-set':
+        e = evByK(el.getAttribute('data-k'));
+        if (!e) break;
+        var alm = el.getAttribute('data-m') === '' ? '' : +el.getAttribute('data-m');
+        act(el, call('setAlert', { c: e.c, i: e.i, m: alm, t: e.t, s: e.s }), alm === '' ? 'Alerte retirée' : 'Alerte ' + alLabel(alm).toLowerCase(), function (r) {
+          closeSheet(); setAlLocal(e.c, e.i, r.al); if (S.boot && r.devices !== undefined) S.boot.push = r.devices; render();
+        }).catch(function () { });
+        break;
+      case 'push-on': act(el, pushEnable(), 'Alertes activées sur cet appareil', function () { render(); }).catch(function () { render(); }); break;
+      case 'push-off': act(el, pushDisable(), 'Alertes désactivées sur cet appareil', function () { render(); }).catch(function () { }); break;
+      case 'push-test':
+        act(el, call('pushTest', { ep: lsGet('mp_push') }), function (r) {
+          var x = (r.res || [])[0] || {};
+          return x.code >= 200 && x.code < 300 ? 'Alerte test envoyée : elle arrive dans quelques secondes' : 'Envoi refusé (' + (x.code || 'réseau') + ')';
+        }, function (r) { S.devices = r.devices; render(); }).catch(function () { });
+        break;
       case 'todo-done': {
         var tdid = el.getAttribute('data-id');
         act(el, call('todoDone', { id: tdid }), 'Marqué comme traité', function () {
@@ -3193,6 +3371,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       case 'd-coach': D.coachee = D.coachee === el.getAttribute('data-v') ? null : el.getAttribute('data-v'); D.locked.coachee = true; if (!D.type) { D.type = 'coaching'; } renderAddBody(); break;
       case 'd-date': D.date = el.getAttribute('data-v'); D.locked.date = true; renderAddBody(); break;
       case 'd-dur': D.dur = +el.getAttribute('data-v'); D.locked.dur = true; renderAddBody(); break;
+      case 'd-al': D.al = el.getAttribute('data-v') === '' ? null : +el.getAttribute('data-v'); renderAddBody(); break;
       case 'd-wd': { var w = +el.getAttribute('data-v'), l = (D.rWds || [wd(D.date)]).slice(), i = l.indexOf(w); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else l.push(w); D.rWds = l.sort(); D.locked.repeat = true; renderAddBody(); break; }
       case 'd-every': D.rEvery = +el.getAttribute('data-v'); D.locked.repeat = true; renderAddBody(); break;
       case 'd-end': D.rEnd = el.getAttribute('data-v'); D.locked.repeat = true; renderAddBody(); break;
@@ -3406,6 +3585,8 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     if (el.getAttribute('data-f') === 'search') { S.search = el.value; var pos = el.selectionStart; renderMain(); var s2 = $('.search'); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) { } } return; }
     var f = el.getAttribute('data-f');
     if (f && D && (f === 'marge' || f === 'margeAv')) { D[f] = el.value === '' ? null : +el.value; return; }
+    if (f === 'dur' && D) { if (+el.value && +el.value !== D.dur) { D.dur = +el.value; D.locked.dur = true; renderAddBody(); } return; }
+    if (f === 'al' && D) { if (el.value !== '' && +el.value !== D.al) { D.al = +el.value; renderAddBody(); } return; }
     if (f && D) {
       if (el.type === 'checkbox') return;
       D[f] = el.type === 'number' ? +el.value : el.value;
@@ -3428,11 +3609,21 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
     if (rw) { repChange(rw, el.value); return; }
     // Menus de la liste (mois, coaché) : déjà traités à la saisie (« input ») ; filet pour les navigateurs qui n'envoient que « change ».
     if (el.hasAttribute('data-lm')) { if (el.isConnected && lf().month !== el.value) { lf().month = el.value; renderMain(); } return; }
+    if (el.hasAttribute('data-al')) {
+      var ak = el.getAttribute('data-al'), av = ak === 'tasks' ? el.checked : ak === 'def' ? +el.value : el.value;
+      if (ak === 'taskTime' && !/^\d\d:\d\d$/.test(av)) return;
+      S.alPatch = S.alPatch || {}; S.alPatch[ak] = av;
+      clearTimeout(S.alT);
+      S.alT = setTimeout(function () { var pt = S.alPatch; S.alPatch = null; saveAlPrefs(pt); }, ak === 'taskTime' ? 900 : 50);
+      return;
+    }
     if (el.hasAttribute('data-lc')) { if (el.isConnected && lf().cid !== el.value) { lf().cid = el.value; lf().fid = ''; renderMain(); } return; }
     if (el.name === 'start' && el.closest('form[data-form=rule]')) { rfNext(); return; }
     if (el.name === 'date' && el.closest('form[data-form=taskedit]')) { renderTfRep(); return; }
     if (el.name === 'mday' && el.closest('form[data-form=rule]')) { S.rf.mday = +el.value; rfNext(); return; }
     if (f && D && (f === 'marge' || f === 'margeAv')) { D[f] = el.value === '' ? null : +el.value; return; }
+    if (f === 'dur' && D) { if (el.isConnected && +el.value && +el.value !== D.dur) { D.dur = +el.value; D.locked.dur = true; renderAddBody(); } return; }
+    if (f === 'al' && D) { if (el.isConnected && el.value !== '' && +el.value !== D.al) { D.al = +el.value; renderAddBody(); } return; }
     if (f && D) {
       if (el.type === 'checkbox') { D[f] = el.checked; D.locked[f] = true; if (f === 'repeat' && el.checked && !D.rWds) D.rWds = [wd(D.date)]; }
       else { D[f] = el.value; D.locked[f] = true; }
@@ -3643,6 +3834,15 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       S.cfg = lsGet('mp_cfg');
       if (!S.cfg) { renderConnect(); return; }
     } else S.cfg = { u: 'demo', k: 'demo' };
+    // Ouvert depuis une notification : ?d=AAAA-MM-JJ → l'agenda de ce jour-là
+    var qd = /[?&]d=(\d{4}-\d\d-\d\d)/.exec(location.search || '');
+    if (qd) { S.date = qd[1]; S.tab = 'agenda'; try { history.replaceState(null, '', location.pathname); } catch (e) { } }
+    if (!DEMO && pushOk()) {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        var d = ev.data || {};
+        if (d.mp === 'go' && /^\d{4}-\d\d-\d\d$/.test(d.d || '')) { S.tab = 'agenda'; S.more = null; go(d.d); }
+      });
+    }
     shell();
     S.wasWide = wide();
     var cached = !DEMO ? lsGet('mp_boot') : null;
@@ -3660,6 +3860,7 @@ body.share .hdr-l .who { display: flex; align-items: center; gap: 6px; white-spa
       if (S.role === 'share') S.view = wide() ? 'week' : S.view;
       render();
       prefetch();
+      pushResync();
     }).catch(function (e) {
       if (!$('#main')) return;
       if (!S.boot) { $('#main').innerHTML = '<div class="empty big"><p>' + esc(e.message) + '</p><button class="btn primary" data-act="reload">Réessayer</button></div>'; }
