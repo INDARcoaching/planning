@@ -1067,23 +1067,64 @@ a.btn { text-decoration: none; }
   function wide() { return window.innerWidth >= 900; }
 
   // ------------------------------------------------------------------ API
+  /* v1.6.2 : une demande peut rester sans réponse (réseau, relais de Google) alors que les autres passent.
+   * Si rien n'arrive, on la renvoie, avec le même identifiant : le serveur ne refait pas une écriture déjà
+   * faite et renvoie son résultat. La première réponse gagne ; une erreur du serveur n'est retenue que si
+   * aucun autre envoi n'est encore en route (un doublon peut attendre son tour derrière l'original). */
+  // Paliers de renvoi : au-delà du temps normal d'une réponse (3 à 6 s), puis de plus en plus espacés.
+  var RESEND = [7000, 13000, 20000, 28000, 38000], CALL_MAX = 60000;
+  function reqId() {
+    var s = '', abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    try {
+      var b = new Uint8Array(16);
+      window.crypto.getRandomValues(b);
+      for (var i = 0; i < b.length; i++) s += abc.charAt(b[i] % 36);
+    } catch (e) { for (var j = 0; j < 16; j++) s += abc.charAt(Math.floor(Math.random() * 36)); }
+    return s;
+  }
   function rawCall(a, p) {
     if (DEMO) return window.MP_DEMO.call(a, p || {});
-    var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 60000);
-    return fetch(S.cfg.u, {
-      method: 'POST', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined,
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: S.cfg.k, a: a, p: p || {} })
-    }).then(function (r) {
-      clearTimeout(timer);
-      if (!r.ok) throw new Error('Google ne répond pas (' + r.status + ')');
-      return r.json();
-    }, function (e) {
-      clearTimeout(timer);
-      throw new Error(e && e.name === 'AbortError' ? 'Délai dépassé : Google met trop de temps à répondre.' : 'Pas de connexion internet ?');
-    }).then(function (j) {
-      if (!j || !j.ok) { var er = new Error((j && j.e) || 'Erreur'); er.server = true; throw er; }
-      return j.d;
+    var body = JSON.stringify({ k: S.cfg.k, a: a, p: p || {}, r: reqId() });
+    return new Promise(function (resolve, reject) {
+      var done = false, live = 0, sent = 0, srvErr = null, netErr = null, timers = [], ctrls = [];
+      function end(err, d) {
+        if (done) return;
+        done = true;
+        timers.forEach(clearTimeout);
+        ctrls.forEach(function (c) { try { c.abort(); } catch (e) { } });
+        if (err) reject(err); else resolve(d);
+      }
+      function send() {
+        if (done || srvErr || sent > RESEND.length) return;
+        sent++; live++;
+        var ctrl = window.AbortController ? new AbortController() : null;
+        if (ctrl) ctrls.push(ctrl);
+        fetch(S.cfg.u, {
+          method: 'POST', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body
+        }).then(function (r) {
+          if (!r.ok) throw new Error('Google ne répond pas (' + r.status + ')');
+          return r.json().then(null, function () { throw new Error('Google ne répond pas (réponse illisible)'); });
+        }).then(function (j) {
+          live--;
+          if (done) return;
+          if (j && j.ok) { end(null, j.d); return; }
+          var er = new Error((j && j.e) || 'Erreur'); er.server = true;
+          srvErr = er;
+          if (!live) end(er);
+        }, function (e) {
+          live--;
+          if (done) return;
+          if (!(e && e.name === 'AbortError')) netErr = /^Google ne répond pas/.test(e && e.message) ? e : new Error('Pas de connexion internet ?');
+          if (live) return; // un autre envoi est encore en route
+          if (srvErr) { end(srvErr); return; }
+          if (sent > RESEND.length || navigator.onLine === false) { end(netErr || new Error('Pas de connexion internet ?')); return; }
+          timers.push(setTimeout(send, 1500)); // plus rien en route : on renvoie sans attendre le prochain palier
+        });
+      }
+      send();
+      RESEND.forEach(function (ms) { timers.push(setTimeout(send, ms)); });
+      timers.push(setTimeout(function () { end(srvErr || new Error('Délai dépassé : Google met trop de temps à répondre.')); }, CALL_MAX));
     });
   }
   function call(a, p) {
