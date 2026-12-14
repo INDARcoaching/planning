@@ -1585,8 +1585,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   function taskById(id) {
     var f = null;
-    [S.tasks || [], (S.list && S.list.tasks) || []].concat(Object.keys(S.weeks).map(function (k) { return S.weeks[k].tasks || []; }))
-      .forEach(function (l) { l.forEach(function (t) { if (t.i === id) f = t; }); });
+    // v1.7.1 : aussi les tâches d'« À traiter » (en retard, jour férié ou de congés), même hors des semaines chargées ;
+    // une version lue ailleurs (avec sa répétition) passe devant.
+    [S.late || [], (S.tasksOff || []).map(function (x) { return x.task; }), S.tasks || [], (S.list && S.list.tasks) || []]
+      .concat(Object.keys(S.weeks).map(function (k) { return S.weeks[k].tasks || []; }))
+      .forEach(function (l) { l.forEach(function (t) { if (t && t.i === id) f = t; }); });
     return f;
   }
   // Répétition d'une tâche : « w1 » … « w6 » (toutes les N semaines), « m1 » (chaque mois) ; une autre valeur déjà enregistrée (« m3 »…) est gardée.
@@ -3090,7 +3093,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<div class="pc-a"><button class="btn sm primary" data-act="task-move" data-i="' + esc(t.i) + '" data-d="' + esc(x.next) + '">Reporter au ' + esc(fD(x.next)) + '</button>' +
       (x.next !== nx ? '<button class="btn sm" data-act="task-move" data-i="' + esc(t.i) + '" data-d="' + esc(nx) + '">Au lendemain</button>' : '') +
       '<button class="btn sm" data-act="task-date" data-i="' + esc(t.i) + '" data-d="' + esc(x.next) + '" data-t="' + esc(t.t) + '">Autre date</button>' +
+      taskDelBtn(t) +
       '<button class="btn sm ghost" data-act="task-keep" data-i="' + esc(t.i) + '" data-d="' + esc(t.d) + '">Garder</button></div></div>';
+  }
+  // « Supprimer… » d'une tâche dans À traiter (v1.7.1) : seulement cette tâche, rien d'autre ne bouge.
+  function taskDelBtn(t) {
+    return S.role === 'admin' ? '<button class="btn sm" data-act="todo-task-del" data-i="' + esc(t.i) + '">' + ic('trash', 'mini') + ' Supprimer…</button>' : '';
+  }
+  function openTaskDel(t) {
+    var h = sheetHead('Supprimer la tâche ?', esc(t.t) + (t.d ? ' · prévue ' + esc(fDL(t.d)) : ''));
+    h += '<p class="mut">Seulement cette tâche, rien d\'autre ne bouge : si elle fait partie d\'une répétition, les suivantes restent prévues, ' +
+      'et une tâche « Créer la séance » supprimée n\'est pas recréée.</p>' +
+      '<div class="sh-foot"><button class="btn" data-act="sheet-close">Garder</button><button class="btn danger" data-act="task-del" data-i="' + esc(t.i) + '">Supprimer</button></div>';
+    openSheet(h);
   }
   function dropTaskOff(id) {
     if (S.tasksOff) S.tasksOff = S.tasksOff.filter(function (x) { return x.task.i !== id; });
@@ -3112,6 +3127,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<div class="pc-a"><button class="btn sm primary" data-act="late-done" data-i="' + esc(t.i) + '">' + ic('check') + ' Faite</button>' +
       '<button class="btn sm" data-act="task-move" data-i="' + esc(t.i) + '" data-d="' + today() + '">Aujourd\'hui</button>' +
       '<button class="btn sm" data-act="task-date" data-i="' + esc(t.i) + '" data-d="' + addDays(today(), 1) + '" data-t="' + esc(t.t) + '">Autre date</button>' +
+      taskDelBtn(t) +
       '<button class="btn sm ghost" data-act="late-open" data-i="' + esc(t.i) + '">Ouvrir</button></div></div>';
   }
   // Séance (fixe ou ponctuelle) prévue un jour de congés, pas encore traitée.
@@ -3779,10 +3795,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         break;
       }
       case 'late-open': {
-        var loi = el.getAttribute('data-i'), lt = (S.late || []).filter(function (t) { return t.i === loi; })[0];
+        var lt = taskById(el.getAttribute('data-i')); // v1.7.1 : la version la plus complète (répétition) si elle est chargée
         if (lt) openTask(lt);
         break;
       }
+      case 'todo-task-del': { var tdx = taskById(el.getAttribute('data-i')); if (tdx) openTaskDel(tdx); break; }
       case 'task-keep': {
         var tki = el.getAttribute('data-i');
         act(el, call('ackTask', { i: tki, d: el.getAttribute('data-d') }), 'Tâche gardée à sa date', function () { dropTaskOff(tki); render(); }).catch(function () { });
@@ -3891,10 +3908,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       [S.tasks || [], (S.list && S.list.tasks) || []].concat(Object.keys(S.weeks).map(function (k) { return S.weeks[k].tasks || []; })).forEach(function (list) {
         list.forEach(function (k) { if (k.i === id) k.done = done; });
       });
+      // v1.7.1 : « À traiter » reste juste (cochée : elle quitte « en retard » ; décochée : relue à la prochaine visite)
+      if (done) { dropTaskOff(id); renderNav(); } else S.conflicts = null;
     }).catch(function (e) { row.classList.toggle('done', !done); toast(e.message, 'err'); });
   }
   function dropTaskLocal(id) {
     Object.keys(S.weeks).forEach(function (k) { if (S.weeks[k].tasks) S.weeks[k].tasks = S.weeks[k].tasks.filter(function (t) { return t.i !== id; }); });
+    if (S.list && S.list.tasks) S.list.tasks = S.list.tasks.filter(function (t) { return t.i !== id; });
+    dropTaskOff(id); // v1.7.1 : la carte d'« À traiter » s'en va aussi, et le compteur suit
   }
 
   // Couleur choisie dans une palette : champ caché + brouillons (ajout, fiche coaché).
@@ -4074,7 +4095,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         chain = chain.then(function () { return call('saveTaskRule', { title: title2, notes: notes2, freq: fo.freq, every: fo.every, wds: F.wds || [wd(sd)], mday: +sd.slice(8, 10), start: sd, task: ti2 }); });
         msg = 'Tâche récurrente : ' + repTxt(fo.freq, fo.every, F.wds, sd);
       }
-      act(btn, chain, msg, function () { closeSheet(); S.tasks = null; S.rules = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh(); }).catch(function () { });
+      act(btn, chain, msg, function () { closeSheet(); S.tasks = null; S.rules = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh({ conflicts: true }); }).catch(function () { });
     } else if (kind === 'rule') {
       var R = S.rf, rid2 = f.getAttribute('data-id'), st0 = f.start.value || today();
       var ro2 = repOf(R.rep) || { freq: 'week', every: 1 };
