@@ -630,6 +630,13 @@ textarea.grow { resize: none; overflow: hidden; min-height: 64px; line-height: 1
 .bk.bad { border-color: var(--warn); }
 a.btn { text-decoration: none; }
 
+/* v1.7 : « Créer la séance » la veille (Plus › Tâches), tâches en retard (À traiter) */
+.card.prep { display: flex; flex-direction: column; gap: 8px; }
+.card.prep .lbl { margin-top: 4px; }
+.sh-foot.inline { position: static; margin-top: 4px; padding: 0; background: none; }
+.pcard.late .pc-h b { word-break: break-word; }
+label.check.gtog > span { flex: 1 1 0; min-width: 0; }
+
 </style>
 </head>
 <body>
@@ -2088,7 +2095,7 @@ a.btn { text-decoration: none; }
   function openDelete(e) {
     var k = regS(e);
     var h = sheetHead('Supprimer ?', esc(e.t) + (e.s ? ' · ' + esc(fDT(e.s)) : ''));
-    h += '<p class="mut">L\'événement est retiré de Google Agenda.</p><div class="sh-foot"><button class="btn" data-act="sheet-close">Garder</button><button class="btn danger" data-act="del-yes" data-k="' + k + '">Supprimer</button></div>';
+    h += '<p class="mut">' + (e.c === 'app' ? 'Le créneau est retiré de l\'appli.' : 'L\'événement est retiré de Google Agenda.') + '</p><div class="sh-foot"><button class="btn" data-act="sheet-close">Garder</button><button class="btn danger" data-act="del-yes" data-k="' + k + '">Supprimer</button></div>';
     openSheet(h);
   }
   function openEdit(e) {
@@ -2247,7 +2254,7 @@ a.btn { text-decoration: none; }
     }).join('') + '</div>';
     h += '</section><section class="card"><h3>Réglages</h3>' +
       '<label>Délai proposé pour une alerte<select data-al="def">' + AL_DEFS.map(function (m) { return '<option value="' + m + '"' + (m === A.def ? ' selected' : '') + '>' + esc(alLabel(m)) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="check"><input type="checkbox" data-al="tasks"' + (A.tasks ? ' checked' : '') + '> Rappel des tâches du jour, chaque matin</label>' +
+      '<label class="check"><input type="checkbox" data-al="tasks"' + (A.tasks ? ' checked' : '') + '> Rappel des tâches du jour, chaque matin (une notification par tâche)</label>' +
       '<label>Heure du rappel des tâches<input type="time" data-al="taskTime" step="300" value="' + esc(A.taskTime) + '"' + (A.tasks ? '' : ' disabled') + '></label>' +
       '<p class="mut small">Pour mettre une alerte sur un créneau : touche-le, puis « Alerte » (ou choisis-la en l\'ajoutant). Rien n\'est mis d\'office.</p></section></div>';
     return h;
@@ -2342,8 +2349,16 @@ a.btn { text-decoration: none; }
   // Aussi dans Google Agenda ? Choix du formulaire, sinon le réglage du type (appli seulement par défaut).
   function draftGoogle(t) {
     if (D.google === true || D.google === false) return D.google;
+    if (t === 'coaching' && D.coachee) return coachGoogle(coachee(D.coachee));
     var ty = t === 'off' ? null : typeById(t);
     return !!(ty && ty.gdef);
+  }
+  // Séances d'un coaché dans Google Agenda : réglage de sa fiche ; sinon là où sont ses séances fixes ; sinon le type Coaching.
+  function coachGoogle(c) {
+    if (c && (c.google === true || c.google === false)) return c.google;
+    var live = c && c.id ? liveSeries(c.id) : [];
+    if (live.length) return !live[0].inApp;
+    return !!((typeById('coaching') || {}).gdef);
   }
   // Agenda Google qui recevrait le créneau.
   function gcalLabel(t) {
@@ -2671,8 +2686,9 @@ a.btn { text-decoration: none; }
       fixed: !!r || !!opts.rhythm, every: r ? r.every : 1, end: r ? (r.count ? 'count' : r.end ? 'until' : 'none') : 'none',
       count: r && r.count ? r.count : 10, offset: r ? r.used : 0, until: r && r.end ? r.end : '',
       start: today(), from: today(), color: c.color || '', hadRhythm: !!r, focusRhythm: !!opts.rhythm,
-      google: !!((typeById('coaching') || {}).gdef)
+      google: coachGoogle(c.id ? c : null)
     };
+    F.g0 = F.google;
     if (F.fixed && !F.slots.length) F.slots = [{ wd: wd(today()), t: '18:00', d: c.duree || 60 }];
     F.initial = JSON.stringify([F.fixed, F.slots, F.every, F.end, F.count, F.offset, F.until]);
     S.form = F;
@@ -2683,6 +2699,9 @@ a.btn { text-decoration: none; }
       lieuPicker('lieu', c.lieu, { label: 'Lieu habituel des séances', none: 'Aucun', ph: 'Autre lieu (salle, visio…)' }) +
       '<label>Durée habituelle<select name="duree">' + durOptions(c.duree || 60, 600) + '</select></label>' +
       '<div class="lbl">Couleur dans l\'agenda</div>' + colorPicker('color', F.color) +
+      '<label class="check gtog"><input type="checkbox" name="google"' + (F.google ? ' checked' : '') + '><span>Ses séances aussi dans Google Agenda</span>' +
+      '<small class="mut">Séances fixes et ponctuelles, dans ton agenda « ' + esc(gcalLabel('coaching')) + ' ». Non coché : gardées dans l\'appli seulement.' +
+      (F.hadRhythm ? ' Changer ce choix déplace aussi ses séances fixes à venir.' : '') + '</small></label>' +
       '<label class="notes-l">Notes' + growArea('name="notes"', c.notes || '', '') + '</label>' +
       '<div id="rhythm-box"></div>' +
       '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
@@ -2711,9 +2730,7 @@ a.btn { text-decoration: none; }
       if (F.end === 'count') h += '<div class="grid2"><label class="mini-l">Séances dans le pack<input type="number" min="1" max="300" data-r="count" value="' + F.count + '"></label><label class="mini-l">Déjà faites<input type="number" min="0" max="300" data-r="offset" value="' + F.offset + '"></label></div>';
       if (F.end === 'until') h += '<label class="mini-l">Dernier jour<input type="date" data-r="until" value="' + esc(F.until) + '"></label>';
       h += F.hadRhythm ? '<label class="mini-l">Appliquer à partir du<input type="date" data-r="from" value="' + esc(F.from) + '" min="' + today() + '"></label><p class="mut small">Les séances déjà passées ne bougent pas ; celles à venir sont recalculées.</p>'
-        : '<label class="mini-l">Première semaine à partir du<input type="date" data-r="start" value="' + esc(F.start) + '"></label>' +
-          '<label class="check gtog"><input type="checkbox" data-r="google"' + (F.google ? ' checked' : '') + '> Séances aussi dans Google Agenda' +
-          '<small class="mut">' + (F.google ? 'Dans ton agenda Google « ' + esc(gcalLabel('coaching')) + ' »' : 'Non coché : gardées dans l\'appli seulement') + '</small></label>';
+        : '<label class="mini-l">Première semaine à partir du<input type="date" data-r="start" value="' + esc(F.start) + '"></label>';
     } else if (F.hadRhythm) {
       h += '<p class="note">Les séances fixes s\'arrêteront à partir du <input type="date" data-r="from" value="' + esc(F.from) + '" min="' + today() + '"> (les séances déjà prévues après cette date seront retirées).</p>';
     }
@@ -2725,6 +2742,8 @@ a.btn { text-decoration: none; }
     c.duree = +c.duree || 60;
     if (F.id) c.id = F.id;
     if (!c.color) delete c.color;
+    F.google = !!(form.google && form.google.checked);
+    if (!F.id || F.google !== F.g0) c.google = F.google; // choix de la fiche (v1.7) : envoyé s'il change
     var body = { coachee: c };
     var now = JSON.stringify([F.fixed, F.slots, F.every, F.end, F.count, F.offset, F.until]);
     if (now !== F.initial || (!F.id && F.fixed)) {
@@ -2736,7 +2755,9 @@ a.btn { text-decoration: none; }
       };
       if (!F.hadRhythm) body.rhythm.google = !!F.google;
     }
-    act(btn, call('saveCoachee', body), F.id ? 'Fiche enregistrée' : 'Coaché ajouté', function (r) {
+    var okMsg = F.id ? 'Fiche enregistrée' : 'Coaché ajouté';
+    if (F.id && c.google !== undefined && F.hadRhythm) okMsg += c.google ? ' · séances fixes mises dans Google Agenda' : ' · séances fixes gardées dans l\'appli';
+    act(btn, call('saveCoachee', body), okMsg, function (r) {
       closeSheet();
       S.form = null;
       if (S.addAfterCoach) { var pre = S.addAfterCoach; S.addAfterCoach = null; refresh().then(function () { openAdd({ type: 'coaching', coachee: r.coachee.id, date: pre.date }); }); return; }
@@ -2995,18 +3016,26 @@ a.btn { text-decoration: none; }
     if (S.loadingConf) return;
     S.loadingConf = true;
     call('conflicts', {}).then(function (r) {
-      S.loadingConf = false; S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || [];
-      if (S.boot) S.boot.conflictsN = S.conflicts.length + S.offs.length + S.tasksOff.length + S.notes.length;
+      S.loadingConf = false; S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || [];
+      todoCount();
       if (S.tab === 'todo') render(); else renderNav();
     })
       .catch(function (e) { S.loadingConf = false; toast(e.message, 'err'); });
+  }
+  function todoCount() {
+    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length;
   }
   function renderTodo() {
     var pend = S.boot.pending || [], h = '<div class="pad">';
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
     if (!S.conflicts) loadConflicts();
-    var offs = S.offs || [], notes = S.notes || [], tks = S.tasksOff || [];
+    var offs = S.offs || [], notes = S.notes || [], tks = S.tasksOff || [], late = S.late || [];
+    // v1.7 : tâches dont la date est passée et pas faites, pour ne rien oublier
+    h += '</section><section class="card" id="todo-late"><header><h3>' + ic('list') + ' Tâches en retard</h3>' + (S.conflicts ? '<span class="mut">' + late.length + '</span>' : '') + '</header>';
+    if (!S.conflicts) h += '<p class="mut"><span class="spin dark"></span>Vérification…</p>';
+    else if (!late.length) h += '<p class="mut">Aucune tâche en retard : tout ce qui était prévu avant aujourd\'hui est fait.</p>';
+    else h += late.slice(0, 60).map(lateCard).join('') + (late.length > 60 ? '<p class="mut small">… et ' + (late.length - 60) + ' autres (Plus › Tâches).</p>' : '');
     h += '</section><section class="card"><header><h3>' + ic('inbox') + ' Mes notes</h3>' + (S.conflicts ? '<span class="mut">' + notes.length + '</span>' : '') + '</header>';
     if (!S.conflicts) h += '<p class="mut"><span class="spin dark"></span>Vérification…</p>';
     else if (!notes.length) h += '<p class="mut">Aucun créneau mis de côté. Depuis la fiche d\'un créneau (même un cours Human), « À traiter, avec une note » le met ici sans le déplacer.</p>';
@@ -3026,7 +3055,8 @@ a.btn { text-decoration: none; }
       var e = x.ev, k = reg(e);
       h += '<div class="pcard" style="--c:' + esc(evColor(e)) + '"><div class="pc-h"><i class="dot"></i><div><b>' + esc(e.t) + '</b><span class="mut">' + esc(fDT(e.s)) + '–' + e.e.slice(11) + '</span>' +
         '<span class="warn-t">' + ic('warn', 'mini') + ' ' + x.with.map(function (o) { return esc(o.t) + ' ' + o.s.slice(11) + '–' + o.e.slice(11) + (o.mg ? ' (marge de ' + o.mg + ' min)' : ''); }).join(', ') + '</span></div></div>' +
-        '<div class="pc-a"><button class="btn sm primary" data-act="move-open" data-k="' + k + '">Déplacer</button><button class="btn sm ghost" data-act="ack" data-c="' + esc(e.c) + '" data-i="' + esc(e.i) + '">C\'est voulu</button></div></div>';
+        '<div class="pc-a"><button class="btn sm primary" data-act="move-open" data-k="' + k + '">Déplacer</button>' + todoDelBtn(e, k) +
+        '<button class="btn sm ghost" data-act="ack" data-c="' + esc(e.c) + '" data-i="' + esc(e.i) + '">C\'est voulu</button></div></div>';
     });
     return h + '</section></div>';
   }
@@ -3036,20 +3066,20 @@ a.btn { text-decoration: none; }
     return '<div class="pcard" style="--c:' + esc(evColor(e)) + '"><div class="pc-h"><i class="dot"></i><div><b>' + esc(dispT(e)) + '</b>' +
       '<span class="mut">' + esc(fDT(e.s)) + '–' + e.e.slice(11) + (e.k === 'session' ? ' · séance fixe' : '') + '</span>' +
       '<span class="warn-t">' + ic('sun', 'mini') + ' Pendant « ' + esc(o.t) + ' » (' + esc(per) + ')</span></div></div>' +
-      '<div class="pc-a"><button class="btn sm primary" data-act="move-open" data-k="' + k + '">Déplacer</button>' +
-      '<button class="btn sm" data-act="cancel-open" data-k="' + k + '">Annuler…</button>' +
+      '<div class="pc-a"><button class="btn sm primary" data-act="move-open" data-k="' + k + '">Déplacer</button>' + todoDelBtn(e, k) +
       '<button class="btn sm ghost" data-act="ack" data-kind="off" data-c="' + esc(e.c) + '" data-i="' + esc(e.i) + '">Garder</button></div></div>';
   }
   // Créneau mis « à traiter » à la main.
   function noteCard(n) {
-    var cal = calById(n.c), e = { c: n.c, i: n.i, t: n.t, s: n.ad ? '' : n.s, e: n.ad ? '' : n.e, ad: n.ad, sd: n.ad ? String(n.s).slice(0, 10) : '', todo: n.note || '', tid: n.id };
+    var cal = calById(n.c), e = { c: n.c, i: n.i, t: n.t, s: n.ad ? '' : n.s, e: n.ad ? '' : n.e, ad: n.ad, sd: n.ad ? String(n.s).slice(0, 10) : '', todo: n.note || '', tid: n.id,
+      k: n.k, sid: n.sid, cid: n.cid, ro: n.ro, app: n.app };
     var k = reg(e), d = String(n.s || '').slice(0, 10);
     return '<div class="pcard" style="--c:' + esc(cal ? cal.color : '#888') + '"><div class="pc-h"><i class="dot"></i><div><b>' + esc(dispT(n)) + '</b>' +
       '<span class="mut">' + (n.s ? esc(n.ad ? cap(fDL(d)) : fDT(n.s) + '–' + String(n.e || '').slice(11)) : '') + (cal ? ' · ' + esc(cal.label) : '') + '</span>' +
       (n.note ? '<span class="nt">' + esc(n.note) + '</span>' : '') +
       (n.gone ? '<span class="warn-t">' + ic('warn', 'mini') + ' Créneau supprimé depuis</span>' : '') + '</div></div>' +
       '<div class="pc-a">' + (!n.gone && d ? '<button class="btn sm" data-act="note-go" data-d="' + esc(d) + '">Voir le jour</button>' : '') +
-      (!n.gone ? '<button class="btn sm" data-act="todo-open" data-k="' + k + '">Modifier la note</button>' : '') +
+      (!n.gone ? '<button class="btn sm" data-act="todo-open" data-k="' + k + '">Modifier la note</button>' + (n.k && !n.ad ? todoDelBtn(e, k) : '') : '') +
       '<button class="btn sm primary" data-act="todo-done" data-id="' + esc(n.id) + '">' + ic('check') + ' Traité</button></div></div>';
   }
   // Tâche qui tombe un jour férié ou de congés : reporter (au premier jour libre, au lendemain, à une autre date) ou garder.
@@ -3062,7 +3092,28 @@ a.btn { text-decoration: none; }
       '<button class="btn sm" data-act="task-date" data-i="' + esc(t.i) + '" data-d="' + esc(x.next) + '" data-t="' + esc(t.t) + '">Autre date</button>' +
       '<button class="btn sm ghost" data-act="task-keep" data-i="' + esc(t.i) + '" data-d="' + esc(t.d) + '">Garder</button></div></div>';
   }
-  function dropTaskOff(id) { if (S.tasksOff) S.tasksOff = S.tasksOff.filter(function (x) { return x.task.i !== id; }); }
+  function dropTaskOff(id) {
+    if (S.tasksOff) S.tasksOff = S.tasksOff.filter(function (x) { return x.task.i !== id; });
+    if (S.late) S.late = S.late.filter(function (t) { return t.i !== id; });
+    todoCount();
+  }
+  // « Supprimer… » dans À traiter (v1.7) : une séance fixe → choix d'annulation de cette séance seulement (le rythme continue) ;
+  // un créneau créé dans l'appli ou modifiable → suppression ; un cours importé (Human, IPMS) → rien.
+  function todoDelBtn(e, k) {
+    if (S.role !== 'admin' || e.ad || e.k === 'off') return '';
+    if (e.k === 'session') return '<button class="btn sm" data-act="cancel-open" data-k="' + k + '">' + ic('trash', 'mini') + ' Supprimer…</button>';
+    if (!e.ro && (e.k === 'coaching' || e.k === 'event')) return '<button class="btn sm" data-act="del-open" data-k="' + k + '">' + ic('trash', 'mini') + ' Supprimer…</button>';
+    return '';
+  }
+  function lateCard(t) {
+    var n = Math.round((Date.parse(today()) - Date.parse(t.d)) / 864e5);
+    return '<div class="pcard late" style="--c:#c2410c"><div class="pc-h"><i class="dot"></i><div><b>' + esc(t.t) + '</b>' +
+      '<span class="mut">Prévue ' + esc(fDL(t.d)) + ' · ' + (n <= 1 ? 'hier' : 'il y a ' + n + ' jours') + '</span></div></div>' +
+      '<div class="pc-a"><button class="btn sm primary" data-act="late-done" data-i="' + esc(t.i) + '">' + ic('check') + ' Faite</button>' +
+      '<button class="btn sm" data-act="task-move" data-i="' + esc(t.i) + '" data-d="' + today() + '">Aujourd\'hui</button>' +
+      '<button class="btn sm" data-act="task-date" data-i="' + esc(t.i) + '" data-d="' + addDays(today(), 1) + '" data-t="' + esc(t.t) + '">Autre date</button>' +
+      '<button class="btn sm ghost" data-act="late-open" data-i="' + esc(t.i) + '">Ouvrir</button></div></div>';
+  }
   // Séance (fixe ou ponctuelle) prévue un jour de congés, pas encore traitée.
   function offFlag(e, it) {
     return !!(it && it.off && (e.k === 'session' || e.k === 'coaching') && !e.okOff && !e.ad && e.e > nowP());
@@ -3161,7 +3212,28 @@ a.btn { text-decoration: none; }
       }).join('');
       h += '<button type="button" class="btn sm" data-act="rule-new">' + ic('plus') + ' Nouvelle tâche récurrente</button>';
     }
-    return h + '</div>';
+    return h + prepCard() + '</div>';
+  }
+  // v1.7 : une tâche « Créer la séance » la veille des créneaux choisis (le vendredi si la veille tombe un week-end).
+  function prepSaved() { var p = st().prep || {}; return { on: p.on !== false, types: (p.types || []).slice(), cals: (p.cals || []).slice() }; }
+  function prepKey(P) { return JSON.stringify([P.on, P.types.slice().sort(), P.cals.slice().sort()]); }
+  function prepCard() {
+    if (S.role !== 'admin') return '';
+    var P = S.prepDraft || (S.prepDraft = prepSaved()), dirty = prepKey(P) !== prepKey(prepSaved());
+    var chip = function (kind, id, label) {
+      return '<button type="button" class="chip' + (P[kind].indexOf(id) >= 0 ? ' on' : '') + '" data-act="prep-tog" data-kind="' + kind + '" data-id="' + esc(id) + '">' + esc(label) + '</button>';
+    };
+    var tys = [['coaching', 'Coachings (coachés)']].concat(types().filter(function (t) { return !t.task && !t.coach; }).map(function (t) { return [t.id, t.label]; }));
+    var cls = cals().filter(function (c) { return c.show && !c.app && !c.holidays && c.id !== st().coachCal; }).map(function (c) { return [c.id, c.label || c.name]; });
+    var h = '<h3 class="sec">' + ic('bell', 'mini') + ' « Créer la séance » la veille</h3><div class="card prep">' +
+      '<label class="check"><input type="checkbox" data-prep="on"' + (P.on ? ' checked' : '') + '> Une tâche la veille de chaque créneau choisi ci-dessous</label>' +
+      '<p class="mut small">Le vendredi quand la veille tombe un samedi ou un dimanche. Créneau déplacé : la tâche suit ; annulé : elle s\'en va (sauf si tu l\'as déjà faite ou modifiée).</p>';
+    if (P.on) {
+      h += '<div class="lbl">Types</div><div class="chips">' + tys.map(function (x) { return chip('types', x[0], x[1]); }).join('') + '</div>' +
+        (cls.length ? '<div class="lbl">Agendas</div><div class="chips">' + cls.map(function (x) { return chip('cals', x[0], x[1]); }).join('') + '</div>' : '');
+    }
+    h += '<div class="sh-foot inline"><button type="button" class="btn sm primary" data-act="prep-save"' + (dirty ? '' : ' disabled') + '>Enregistrer</button></div></div>';
+    return h;
   }
   function renderOff() {
     if (!S.offList) {
@@ -3680,6 +3752,37 @@ a.btn { text-decoration: none; }
         }).catch(function () { });
         break;
       }
+      case 'prep-tog': {
+        var PD = S.prepDraft || (S.prepDraft = prepSaved()), pk = el.getAttribute('data-kind'), pid = el.getAttribute('data-id'), at = PD[pk].indexOf(pid);
+        if (at >= 0) PD[pk].splice(at, 1); else PD[pk].push(pid);
+        render();
+        break;
+      }
+      case 'prep-save': {
+        var PS = S.prepDraft || prepSaved();
+        act(el, call('savePrep', PS), null, function (r) {
+          if (S.boot && S.boot.st) S.boot.st.prep = r.prep;
+          S.prepDraft = null; S.tasks = null;
+          var y = r.sync || {};
+          toast(!r.prep.on ? 'Tâches « Créer la séance » coupées' : y.busy ? 'Réglage enregistré (mise à jour en cours)' :
+            'Réglage enregistré' + (y.made || y.moved || y.removed ? ' : ' + [y.made ? plural(y.made, 'tâche créée', 'tâches créées') : '', y.moved ? plural(y.moved, 'déplacée', 'déplacées') : '', y.removed ? plural(y.removed, 'retirée', 'retirées') : ''].filter(Boolean).join(', ') : ''));
+          Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; });
+          render();
+        }).catch(function () { });
+        break;
+      }
+      case 'late-done': {
+        var ldi = el.getAttribute('data-i');
+        act(el, call('updateTask', { i: ldi, done: true }), 'Tâche faite', function () {
+          dropTaskOff(ldi); S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render();
+        }).catch(function () { });
+        break;
+      }
+      case 'late-open': {
+        var loi = el.getAttribute('data-i'), lt = (S.late || []).filter(function (t) { return t.i === loi; })[0];
+        if (lt) openTask(lt);
+        break;
+      }
       case 'task-keep': {
         var tki = el.getAttribute('data-i');
         act(el, call('ackTask', { i: tki, d: el.getAttribute('data-d') }), 'Tâche gardée à sa date', function () { dropTaskOff(tki); render(); }).catch(function () { });
@@ -3849,6 +3952,7 @@ a.btn { text-decoration: none; }
   document.addEventListener('change', function (ev) {
     var el = ev.target, f = el.getAttribute('data-f'), rw = el.getAttribute('data-rep');
     if (el.hasAttribute('data-dp')) { datePicked(el); return; }
+    if (el.getAttribute('data-prep') === 'on') { var PO = S.prepDraft || (S.prepDraft = prepSaved()); PO.on = el.checked; render(); return; }
     if (el.hasAttribute('data-repn') || el.hasAttribute('data-repu')) { var rcv2 = repCustomVal(el); if (rcv2) repChange(rcv2.who, rcv2.v, true); return; }
     if (rw) { repChange(rw, el.value); return; }
     // Menus de la liste (mois, coaché) : déjà traités à la saisie (« input ») ; filet pour les navigateurs qui n'envoient que « change ».
