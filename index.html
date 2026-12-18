@@ -2257,7 +2257,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }).join('') + '</div>';
     h += '</section><section class="card"><h3>Réglages</h3>' +
       '<label>Délai proposé pour une alerte<select data-al="def">' + AL_DEFS.map(function (m) { return '<option value="' + m + '"' + (m === A.def ? ' selected' : '') + '>' + esc(alLabel(m)) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="check"><input type="checkbox" data-al="tasks"' + (A.tasks ? ' checked' : '') + '> Rappel des tâches du jour, chaque matin (une notification par tâche)</label>' +
+      '<label class="check"><input type="checkbox" data-al="tasks"' + (A.tasks ? ' checked' : '') + '> Rappel des tâches du jour, chaque matin (une notification : touche la flèche pour dérouler la liste)</label>' +
       '<label>Heure du rappel des tâches<input type="time" data-al="taskTime" step="300" value="' + esc(A.taskTime) + '"' + (A.tasks ? '' : ' disabled') + '></label>' +
       '<p class="mut small">Pour mettre une alerte sur un créneau : touche-le, puis « Alerte » (ou choisis-la en l\'ajoutant). Rien n\'est mis d\'office.</p></section></div>';
     return h;
