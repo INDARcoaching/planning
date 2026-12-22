@@ -1971,6 +1971,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       dl += '<div class="row">' + ic('users') + '<button class="link" data-act="coach-open" data-id="' + esc(c.id) + '">' + esc(cName(c)) + '</button>' +
         (c.tel ? ' · <a href="tel:' + esc(c.tel.replace(/\s+/g, '')) + '">' + esc(c.tel) + '</a>' : '') + '</div>';
     }
+    if (S.role === 'admin' && e.iv) { // v1.8 : séance envoyée dans l'agenda du coaché
+      var ivr = { accepted: 'acceptée', declined: 'refusée', tentative: 'peut-être', needsAction: 'pas encore de réponse' }[e.ivr] || '';
+      dl += '<div class="row">' + ic('mail') + '<span>Envoyée à ' + esc(e.iv) + (ivr ? ' <span class="mut">· ' + esc(ivr) + '</span>' : '') + '</span></div>';
+    }
     if (e.k === 'session') {
       var r = seriesById(e.sid);
       if (r) dl += '<div class="row">' + ic('rep') + '<span>' + esc(slotsText(r)) + (r.count ? ' · pack de ' + r.count + ' (' + r.used + ' faites' + (r.last ? ', dernière le ' + fD(r.last.slice(0, 10)) : '') + ')' : '') + '</span></div>';
@@ -2022,7 +2026,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.role === 'admin' && !e.ad && e.k !== 'off' && e.e > nowP()) a += abtn('al-open', k, 'bell', e.al === undefined ? 'Alerte' : 'Alerte : ' + alLabel(+e.al).toLowerCase());
     if (S.role === 'admin' && e.ro && !e.ad) a += abtn('mg-open', k, 'clock', 'Marges avant / après');
     if (S.role === 'admin' && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
-    if (S.role === 'admin' && e.app && !e.ro) {
+    if (S.role === 'admin' && e.app && !e.ro && !e.iv) { // v1.8 : une séance envoyée au coaché reste dans Google Agenda
       var toG = e.c === 'app', all = e.k === 'session' ? ' (toutes les séances à venir)' : '';
       a += abtn('ev-cal', k, 'sync', (toG ? 'Mettre aussi dans Google Agenda' : 'Retirer de Google Agenda, garder dans l\'appli') + all, 'data-g="' + (toG ? '1' : '0') + '"');
     }
@@ -2624,7 +2628,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<div class="cd-head"><i class="dot big"></i><div><h2>' + esc(cName(c)) + '</h2><p class="mut">' +
       [c.lieu ? esc(c.lieu) : '', 'séances de ' + fDur(c.duree || 60), c.actif ? '' : 'suivi arrêté'].filter(Boolean).join(' · ') + '</p></div></div>' +
       '<div class="cd-contact">' + (c.tel ? '<a class="pill link" href="tel:' + esc(c.tel.replace(/\s+/g, '')) + '">' + ic('phone') + esc(c.tel) + '</a>' : '') +
-      (c.email ? '<a class="pill link" href="mailto:' + esc(c.email) + '">' + ic('mail') + esc(c.email) + '</a>' : '') + '</div>' +
+      (c.email ? '<a class="pill link" href="mailto:' + esc(c.email) + '">' + ic('mail') + esc(c.email) + '</a>' : '') +
+      (c.inv && c.email ? '<span class="pill">' + ic('cal') + 'Séances envoyées dans son agenda</span>' : '') + '</div>' +
       (c.notes ? '<p class="notes">' + esc(c.notes) + '</p>' : '') +
       '<div class="actions row4">' +
       '<button class="abtn" data-act="coach-edit" data-id="' + esc(c.id) + '">' + ic('edit') + '<span>Modifier</span></button>' +
@@ -2692,6 +2697,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       google: coachGoogle(c.id ? c : null)
     };
     F.g0 = F.google;
+    F.inv0 = !!c.inv; // v1.8 : séances envoyées dans son agenda Google
     if (F.fixed && !F.slots.length) F.slots = [{ wd: wd(today()), t: '18:00', d: c.duree || 60 }];
     F.initial = JSON.stringify([F.fixed, F.slots, F.every, F.end, F.count, F.offset, F.until]);
     S.form = F;
@@ -2702,9 +2708,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       lieuPicker('lieu', c.lieu, { label: 'Lieu habituel des séances', none: 'Aucun', ph: 'Autre lieu (salle, visio…)' }) +
       '<label>Durée habituelle<select name="duree">' + durOptions(c.duree || 60, 600) + '</select></label>' +
       '<div class="lbl">Couleur dans l\'agenda</div>' + colorPicker('color', F.color) +
-      '<label class="check gtog"><input type="checkbox" name="google"' + (F.google ? ' checked' : '') + '><span>Ses séances aussi dans Google Agenda</span>' +
+      '<label class="check gtog"><input type="checkbox" name="google"' + (F.google || F.inv0 ? ' checked' : '') + (F.inv0 ? ' disabled' : '') + '><span>Ses séances aussi dans Google Agenda</span>' +
       '<small class="mut">Séances fixes et ponctuelles, dans ton agenda « ' + esc(gcalLabel('coaching')) + ' ». Non coché : gardées dans l\'appli seulement.' +
       (F.hadRhythm ? ' Changer ce choix déplace aussi ses séances fixes à venir.' : '') + '</small></label>' +
+      '<label class="check gtog"><input type="checkbox" name="inv"' + (F.inv0 ? ' checked' : '') + '><span>Envoyer ses séances dans son agenda</span>' +
+      '<small class="mut">Il reçoit une invitation Google par mail pour chaque séance (ses prochaines séances dès l\'enregistrement), puis à chaque déplacement ou annulation. Il faut son mail ; il voit le titre, l\'heure et le lieu, jamais tes notes.</small></label>' +
       '<label class="notes-l">Notes' + growArea('name="notes"', c.notes || '', '') + '</label>' +
       '<div id="rhythm-box"></div>' +
       '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
@@ -2745,7 +2753,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     c.duree = +c.duree || 60;
     if (F.id) c.id = F.id;
     if (!c.color) delete c.color;
-    F.google = !!(form.google && form.google.checked);
+    var inv = !!(form.inv && form.inv.checked);
+    if (inv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email.trim())) { toast('Ajoute son mail pour lui envoyer ses séances.', 'err'); if (form.email) form.email.focus(); return; }
+    if (!F.id ? inv : inv !== F.inv0) c.inv = inv; // v1.8 : envoyé s'il change
+    F.google = !!(form.google && form.google.checked) || inv;
     if (!F.id || F.google !== F.g0) c.google = F.google; // choix de la fiche (v1.7) : envoyé s'il change
     var body = { coachee: c };
     var now = JSON.stringify([F.fixed, F.slots, F.every, F.end, F.count, F.offset, F.until]);
@@ -2763,6 +2774,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     act(btn, call('saveCoachee', body), okMsg, function (r) {
       closeSheet();
       S.form = null;
+      if (r.invited !== undefined && c.inv) toast(r.invited ? 'Séances envoyées à son agenda : ' + r.invited + ' (une invitation Google par mail pour chacune)' : 'Envoi activé : ses prochaines séances lui seront envoyées');
+      else if (r.uninvited !== undefined && c.inv === false) toast(r.uninvited ? r.uninvited + ' séance' + (r.uninvited > 1 ? 's' : '') + ' retirée' + (r.uninvited > 1 ? 's' : '') + ' de son agenda (il est prévenu par mail)' : 'Envoi coupé');
       if (S.addAfterCoach) { var pre = S.addAfterCoach; S.addAfterCoach = null; refresh().then(function () { openAdd({ type: 'coaching', coachee: r.coachee.id, date: pre.date }); }); return; }
       S.tab = 'coach'; S.coachId = r.coachee.id;
       refresh();
@@ -3987,6 +4000,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       return;
     }
     if (el.hasAttribute('data-lc')) { if (el.isConnected && lf().cid !== el.value) { lf().cid = el.value; lf().fid = ''; renderMain(); } return; }
+    if (el.name === 'inv' && el.form && el.form.getAttribute('data-form') === 'coach') { // v1.8 : il faut ses séances dans Google Agenda
+      var gbx = el.form.google;
+      if (gbx) { if (el.checked) gbx.checked = true; gbx.disabled = el.checked; }
+      return;
+    }
     if (el.name === 'start' && el.closest('form[data-form=rule]')) { renderRfRep(); return; }
     if (el.name === 'date' && el.closest('form[data-form=taskedit]')) { renderTfRep(); return; }
     if (el.name === 'mday' && el.closest('form[data-form=rule]')) { S.rf.mday = +el.value; rfNext(); return; }
