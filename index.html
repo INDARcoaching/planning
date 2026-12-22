@@ -2712,7 +2712,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<small class="mut">Séances fixes et ponctuelles, dans ton agenda « ' + esc(gcalLabel('coaching')) + ' ». Non coché : gardées dans l\'appli seulement.' +
       (F.hadRhythm ? ' Changer ce choix déplace aussi ses séances fixes à venir.' : '') + '</small></label>' +
       '<label class="check gtog"><input type="checkbox" name="inv"' + (F.inv0 ? ' checked' : '') + '><span>Envoyer ses séances dans son agenda</span>' +
-      '<small class="mut">Il reçoit une invitation Google par mail pour chaque séance (ses prochaines séances dès l\'enregistrement), puis à chaque déplacement ou annulation. Il faut son mail ; il voit le titre, l\'heure et le lieu, jamais tes notes.</small></label>' +
+      '<small class="mut">Il reçoit une invitation Google par mail pour chaque séance, 4 semaines avant (celles des 4 prochaines semaines dès l\'enregistrement), puis à chaque déplacement ou annulation. Il faut son mail ; il voit le titre, l\'heure et le lieu, jamais tes notes.</small></label>' +
       '<label class="notes-l">Notes' + growArea('name="notes"', c.notes || '', '') + '</label>' +
       '<div id="rhythm-box"></div>' +
       '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
@@ -2774,7 +2774,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     act(btn, call('saveCoachee', body), okMsg, function (r) {
       closeSheet();
       S.form = null;
-      if (r.invited !== undefined && c.inv) toast(r.invited ? 'Séances envoyées à son agenda : ' + r.invited + ' (une invitation Google par mail pour chacune)' : 'Envoi activé : ses prochaines séances lui seront envoyées');
+      if (r.invited !== undefined && c.inv) toast(r.invited ? 'Envoyées à son agenda : ' + r.invited + ' séance' + (r.invited > 1 ? 's' : '') + ' (4 prochaines semaines)' +
+        (r.later ? '. Les suivantes partiront 4 semaines avant' : '') : 'Envoi activé : ses séances lui seront envoyées 4 semaines avant');
       else if (r.uninvited !== undefined && c.inv === false) toast(r.uninvited ? r.uninvited + ' séance' + (r.uninvited > 1 ? 's' : '') + ' retirée' + (r.uninvited > 1 ? 's' : '') + ' de son agenda (il est prévenu par mail)' : 'Envoi coupé');
       if (S.addAfterCoach) { var pre = S.addAfterCoach; S.addAfterCoach = null; refresh().then(function () { openAdd({ type: 'coaching', coachee: r.coachee.id, date: pre.date }); }); return; }
       S.tab = 'coach'; S.coachId = r.coachee.id;
