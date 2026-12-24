@@ -321,7 +321,7 @@ input[type=checkbox], input[type=radio] { min-height: 0; width: auto; }
 .radios legend { font-size: 13.5px; font-weight: 600; color: var(--mut); margin-bottom: 6px; padding: 0; }
 .radios label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font-weight: 400; }
 .radios label:has(input:checked) { border-color: var(--acc); background: var(--acc-soft); }
-.radios input { margin-top: 3px; accent-color: var(--acc); width: 18px; height: 18px; }
+.radios input { margin-top: 3px; accent-color: var(--acc); width: 18px; height: 18px; flex: none; }
 .radios b { display: block; font-size: 15px; }
 .radios small { display: block; color: var(--mut); font-size: 13px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -636,6 +636,14 @@ a.btn { text-decoration: none; }
 .sh-foot.inline { position: static; margin-top: 4px; padding: 0; background: none; }
 .pcard.late .pc-h b { word-break: break-word; }
 label.check.gtog > span { flex: 1 1 0; min-width: 0; }
+
+/* v1.9 : événement ajouté par un lien « peut ajouter », à valider */
+.tl-ev.pv { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--card)) 0 6px, color-mix(in srgb, var(--c) 9%, var(--card)) 6px 12px);
+  border-left-style: dashed; outline: 1.5px dashed color-mix(in srgb, var(--c) 75%, transparent); outline-offset: -1.5px; }
+.it.pv::before { background: repeating-linear-gradient(180deg, var(--c) 0 5px, transparent 5px 9px); }
+.it.pv .it-s { color: var(--acc); font-weight: 600; }
+.chip.pv { border-style: dashed; border-color: var(--c); }
+.row-card .link.small { display: block; margin-top: 3px; font-size: 13px; }
 
 </style>
 </head>
@@ -1090,7 +1098,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     return s;
   }
   function rawCall(a, p) {
-    if (DEMO) return window.MP_DEMO.call(a, p || {});
+    if (DEMO) return window.MP_DEMO.call(a, p || {}, S.cfg && S.cfg.k !== 'demo' ? S.cfg.k : undefined);
     var body = JSON.stringify({ k: S.cfg.k, a: a, p: p || {}, r: reqId() });
     return new Promise(function (resolve, reject) {
       var done = false, live = 0, sent = 0, srvErr = null, netErr = null, timers = [], ctrls = [];
@@ -1409,17 +1417,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     document.body.classList.toggle('wide', wide());
     renderHeader(); renderStrip(); renderMain(); renderNav();
     $('#wm').hidden = !(S.tab === 'agenda' || S.role === 'share'); // logo en filigrane derrière le calendrier
-    $('#fab').hidden = S.role !== 'admin' || (S.tab !== 'agenda' && S.tab !== 'coach' && S.tab !== 'list');
+    $('#fab').hidden = S.role === 'share' ? !(S.boot && S.boot.add) : (S.role !== 'admin' || (S.tab !== 'agenda' && S.tab !== 'coach' && S.tab !== 'list'));
   }
 
   function renderHeader() {
     var h = '', b = S.boot;
     if (S.tab === 'agenda' || S.role === 'share') {
-      var mon = weekKey(S.date), sun = addDays(mon, 6), title, year = sun.slice(0, 4);
+      var mon = weekKey(S.date), sun = addDays(mon, 6), title;
+      // l'année du jour affiché (vue jour) ; semaine à cheval sur deux années : « 2026–27 »
+      var year = S.view === 'day' ? S.date.slice(0, 4) : mon.slice(0, 4) === sun.slice(0, 4) ? sun.slice(0, 4) : mon.slice(0, 4) + '–' + sun.slice(2, 4);
       if (S.view === 'day') title = wide() ? cap(fDL(S.date)) : cap(fD(S.date));
       else title = mon.slice(5, 7) === sun.slice(5, 7) ? cap(MOIS[+mon.slice(5, 7) - 1]) : cap(MOIS_C[+mon.slice(5, 7) - 1]) + ' – ' + MOIS_C[+sun.slice(5, 7) - 1];
       h = '<div class="hdr-l">' +
-        (S.role === 'share' ? '<div class="who">Planning de ' + esc(b.owner || 'Max') + ' <span class="pill">' + (b.level === 'details' ? 'lecture seule' : 'disponibilités') + '</span></div>' : '') +
+        (S.role === 'share' ? '<div class="who">Planning de ' + esc(b.owner || 'Max') + ' <span class="pill">' + (b.add ? 'tu peux ajouter' : b.level === 'details' ? 'lecture seule' : 'disponibilités') + '</span></div>' : '') +
         '<h1>' + esc(title) + ' <small>' + year + '</small></h1></div>' +
         '<div class="hdr-r">' +
         '<button class="ib nav-ar" data-act="prev" aria-label="Précédent">' + ic('left') + '</button>' +
@@ -1560,14 +1570,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       var list = '';
       it.allday.forEach(function (e) {
         if (e.k === 'off' || (it.off && e.t === it.off)) return;
-        list += '<button class="it ad" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '"><span class="it-t">Journée</span><span class="it-b"><span class="it-n">' + esc(e.t) + '</span><span class="it-s">' + esc(evLabel(e)) + '</span></span></button>';
+        list += '<button class="it ad' + (e.pv ? ' pv' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '"><span class="it-t">Journée</span><span class="it-b"><span class="it-n">' + esc(e.t) + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(evLabel(e)) + '</span></span></button>';
       });
       it.tasks.forEach(function (k) { list += taskRow(k); });
       it.timed.forEach(function (e) {
         var conf = S.role === 'admin' && conflictsOf(e).length, offF = S.role === 'admin' && offFlag(e, it);
-        list += '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.e < nowP() ? ' done' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
+        list += '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.e < nowP() ? ' done' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>' +
-          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined && S.role === 'admin' ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + esc(itemSub(e)) + '</span></span>' +
+          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + (e.pv ? ic('inbox', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined && S.role === 'admin' ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(itemSub(e)) + '</span></span>' +
           (conf ? '<span class="flag" title="Chevauchement">' + ic('warn') + '</span>' : '') +
           (offF ? '<span class="flag" title="Pendant tes congés : à traiter">' + ic('sun') + '</span>' : '') +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
@@ -1817,7 +1827,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       ad = '<div class="tl-ad" style="' + cols + '"><div class="tl-gut">jour</div>' + all.map(function (it) {
         var x = '';
         if (it.off) x += '<div class="chip off">' + ic('sun') + esc(it.off) + '</div>';
-        it.allday.forEach(function (e) { if (e.k === 'off' || (it.off && e.t === it.off)) return; x += '<button class="chip" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' + esc(e.t) + '</button>'; });
+        it.allday.forEach(function (e) { if (e.k === 'off' || (it.off && e.t === it.off)) return; x += '<button class="chip' + (e.pv ? ' pv' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' + (e.pv ? ic('inbox', 'mini') + ' ' : '') + esc(e.t) + '</button>'; });
         it.tasks.forEach(function (k) { x += taskRow(k); });
         return '<div class="tl-adc">' + x + '</div>';
       }).join('') + '</div>';
@@ -1844,9 +1854,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       evs.forEach(function (x) {
         var e = x.e, top = (x.sm - h0 * 60) * hpx / 60, ht = Math.max((x.em - x.sm) * hpx / 60 - 2, 20);
         var conf = S.role === 'admin' && conflictsOf(e).length, offF = S.role === 'admin' && offFlag(e, all[i]);
-        col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
+        col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
           'style="top:' + top + 'px;height:' + ht + 'px;left:calc(' + (x.col / x.n * 100) + '% + 1px);width:calc(' + (100 / x.n) + '% - 3px);--c:' + esc(evColor(e)) + '">' +
-          '<span class="tl-et">' + e.s.slice(11) + (conf ? ' ' + ic('warn', 'mini') : '') + (offF ? ' ' + ic('sun', 'mini') : '') + (e.k === 'session' ? ' ' + ic('rep', 'mini') : '') +
+          '<span class="tl-et">' + e.s.slice(11) + (e.pv ? ' ' + ic('inbox', 'mini') + ' à valider' : '') + (conf ? ' ' + ic('warn', 'mini') : '') + (offF ? ' ' + ic('sun', 'mini') : '') + (e.k === 'session' ? ' ' + ic('rep', 'mini') : '') +
           (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + (S.role === 'admin' && e.al !== undefined ? ' ' + ic('bell', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
           (ht >= 52 && e.l ? '<span class="tl-el">' + esc(e.l) + '</span>' : '') + '</button>';
         if (S.role === 'admin' && e.mgb && x.sm > h0 * 60) {
@@ -1965,6 +1975,12 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<p class="mut">' + esc(evLabel(e)) + (e.k === 'session' ? ' · séance fixe' : '') + (e.rec ? ' · récurrent Google' : '') + '</p></div>' +
       '<button class="ib" data-act="sheet-close" aria-label="Fermer">' + ic('x') + '</button></div>';
     var dl = '';
+    // v1.9 : événement proposé par un lien « peut ajouter » (Noëlle…)
+    if (S.role === 'admin' && e.pv) dl += '<div class="note todo">' + ic('inbox') + '<div><b>À valider</b>' + (e.by ? ' · ajouté par ' + esc(e.by) : '') +
+      '<br><span class="mut small">Valider le garde dans ton planning' + (e.ad ? '' : ', le déplacer le valide aussi') + ', refuser le supprime.</span></div></div>';
+    else if (S.role === 'admin' && e.by) dl += '<div class="row">' + ic('users') + '<span>Ajouté par ' + esc(e.by) + '</span></div>';
+    if (S.role === 'share' && e.mine) dl += '<div class="note' + (e.pv ? ' todo' : '') + '">' + ic(e.pv ? 'inbox' : 'check') + '<div><b>' + (e.pv ? 'En attente' : 'Validé') + '</b> · ' +
+      (e.pv ? 'tu l\'as ajouté, ' + esc((S.boot && S.boot.owner) || 'Max') + ' doit le valider. Tu peux encore le retirer.' : 'tu l\'as ajouté, ' + esc((S.boot && S.boot.owner) || 'Max') + ' l\'a validé.') + '</div></div>';
     if (e.l) dl += '<div class="row">' + ic('pin') + '<a href="https://maps.google.com/?q=' + encodeURIComponent(e.l) + '" target="_blank" rel="noopener">' + esc(e.l) + '</a></div>';
     var c = e.cid ? coachee(e.cid) : null;
     if (c) {
@@ -1988,7 +2004,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       dl += '<div class="row">' + ic('bell') + '<span>Alerte ' + esc(alLabel(+e.al).toLowerCase()) + ' <span class="mut">(' + esc(alWhen(e)) + ')</span>' +
         (S.boot && S.boot.push === 0 ? ' <span class="warn-t">· aucun appareil ne reçoit les alertes (Plus › Alertes)</span>' : '') + '</span></div>';
     }
-    if (e.n && e.k !== 'session') dl += '<div class="row notes">' + esc(e.n) + '</div>';
+    if (e.n && e.k !== 'session' && (S.role === 'admin' || e.mine)) dl += '<div class="row notes">' + esc(e.n) + '</div>';
     if (S.role === 'admin' && e.todo !== undefined) {
       dl += '<div class="note todo">' + ic('inbox') + '<div><b>À traiter</b>' + (e.todo ? ' : ' + esc(e.todo) : '') +
         '<br><button class="link" data-act="todo-open" data-k="' + regS(e) + '">Modifier la note</button> · <button class="link" data-act="todo-done" data-id="' + esc(e.tid) + '">C\'est traité</button></div></div>';
@@ -2009,7 +2025,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }
     if (dl) h += '<div class="ev-body">' + dl + '</div>';
     var k = regS(e), a = '';
-    if (S.role === 'admin') {
+    if (S.role === 'admin' && e.pv) { // v1.9 : valider, déplacer (= valider), modifier, refuser
+      a += abtn('pv-ok', k, 'check', 'Valider') + (e.ad ? '' : abtn('move-open', k, 'move', 'Déplacer (et valider)')) + abtn('edit-open', k, 'edit', 'Modifier') + abtn('pv-no', k, 'trash', 'Refuser…');
+    } else if (S.role === 'share' && e.mine && e.pv) a += abtn('sadd-del', k, 'trash', 'Retirer cet ajout');
+    else if (S.role === 'admin') {
       if (e.k === 'session') {
         a += abtn('move-open', k, 'move', 'Déplacer') + abtn('cancel-open', k, 'x', 'Annuler la séance') + abtn('nudge', k, 'clock', '+15 min', 'data-min="15"') + abtn('nudge', k, 'clock', '−15 min', 'data-min="-15"') +
           abtn('edit-open', k, 'pin', 'Lieu, marge, couleur');
@@ -2023,10 +2042,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         a += abtn('edit-open', k, 'edit', 'Modifier') + abtn('del-open', k, 'trash', 'Supprimer');
       }
     }
-    if (S.role === 'admin' && !e.ad && e.k !== 'off' && e.e > nowP()) a += abtn('al-open', k, 'bell', e.al === undefined ? 'Alerte' : 'Alerte : ' + alLabel(+e.al).toLowerCase());
+    if (S.role === 'admin' && !e.pv && !e.ad && e.k !== 'off' && e.e > nowP()) a += abtn('al-open', k, 'bell', e.al === undefined ? 'Alerte' : 'Alerte : ' + alLabel(+e.al).toLowerCase());
     if (S.role === 'admin' && e.ro && !e.ad) a += abtn('mg-open', k, 'clock', 'Marges avant / après');
-    if (S.role === 'admin' && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
-    if (S.role === 'admin' && e.app && !e.ro && !e.iv) { // v1.8 : une séance envoyée au coaché reste dans Google Agenda
+    if (S.role === 'admin' && !e.pv && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
+    if (S.role === 'admin' && !e.pv && e.app && !e.ro && !e.iv) { // v1.8 : une séance envoyée au coaché reste dans Google Agenda
       var toG = e.c === 'app', all = e.k === 'session' ? ' (toutes les séances à venir)' : '';
       a += abtn('ev-cal', k, 'sync', (toG ? 'Mettre aussi dans Google Agenda' : 'Retirer de Google Agenda, garder dans l\'appli') + all, 'data-g="' + (toG ? '1' : '0') + '"');
     }
@@ -2034,6 +2053,39 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (e.ro && S.role === 'admin') a += '<p class="mut small">Agenda en lecture seule' + (/agendrix/i.test((calById(e.c) || {}).name || '') ? ' : géré dans Agendrix.' : /ypar/i.test((calById(e.c) || {}).name || '') ? ' : géré dans NetYParéo.' : '.') + '</p>';
     if (a) h += '<div class="actions">' + a + '</div>';
     openSheet(h);
+  }
+  // v1.9 : lien « peut ajouter » (Noëlle…) : un événement proposé, que Max valide ensuite dans À traiter.
+  function openShareAdd() {
+    var b = S.boot || {}, types = b.types || [], who = b.owner || 'Max';
+    var t0 = types.filter(function (t) { return t.id === 'rdv'; })[0] || types[0] || { id: '', dur: 60 };
+    var d0 = S.date >= today() ? S.date : today(), n = nowP();
+    var h0 = d0 !== n.slice(0, 10) ? '09:00' : pad(Math.min(23, +n.slice(11, 13) + 1)) + ':00';
+    var h = sheetHead('Ajouter au planning', 'de ' + esc(who) + ' · il le validera');
+    h += '<form class="form" data-form="sadd">' +
+      '<label>Quoi ?<input name="title" maxlength="120" placeholder="Dîner, garde, rendez-vous…" required></label>' +
+      (types.length ? '<label>Type<select name="type">' + types.map(function (t) {
+        return '<option value="' + esc(t.id) + '" data-dur="' + (t.dur || 60) + '"' + (t.id === t0.id ? ' selected' : '') + '>' + esc(t.label) + '</option>';
+      }).join('') + '</select></label>' : '') +
+      '<label class="check"><input type="checkbox" name="allDay"> Toute la journée</label>' +
+      '<div class="grid3"><label>Date<input type="date" name="date" value="' + d0 + '" min="' + today() + '" required></label>' +
+      '<label class="sa-t">Heure<input type="time" name="time" value="' + h0 + '" step="300"></label>' +
+      '<label class="sa-t">Durée<select name="dur">' + durOptions(t0.dur || 60) + '</select></label></div>' +
+      '<label>Lieu<input name="location" maxlength="120" placeholder="Facultatif"></label>' +
+      '<label class="notes-l">Notes' + growArea('name="notes" maxlength="1500"', '', 'Facultatif') + '</label>' +
+      '<p class="mut small">' + esc(who) + ' le voit tout de suite, marqué « à valider », puis le valide ou le déplace. Tant qu\'il ne l\'a pas validé, tu peux le retirer.</p>' +
+      '<div class="sh-foot"><button class="btn primary" type="submit">' + ic('plus') + ' Ajouter</button></div></form>';
+    openSheet(h);
+  }
+  function openRefuse(e) {
+    var k = regS(e);
+    var h = sheetHead('Refuser cet ajout ?', esc(e.t) + ' · ' + esc(e.ad ? cap(fDL(e.sd)) : fDT(e.s)) + (e.by ? ' · ajouté par ' + esc(e.by) : ''));
+    h += '<p class="mut">Il est retiré de ton planning' + (e.by ? ' et ' + esc(e.by) + ' ne le verra plus' : '') + '.</p>' +
+      '<div class="sh-foot"><button class="btn" data-act="sheet-close">Garder</button><button class="btn danger" data-act="pv-no-go" data-k="' + k + '">Refuser</button></div>';
+    openSheet(h);
+  }
+  function dropAdd(i) {
+    if (S.adds) S.adds = S.adds.filter(function (x) { return x.i !== i; });
+    todoCount();
   }
   function abtn(actName, k, icon, label, extra) {
     return '<button class="abtn" data-act="' + actName + '" data-k="' + k + '" ' + (extra || '') + '>' + ic(icon) + '<span>' + esc(label) + '</span></button>';
@@ -2936,9 +2988,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         var sub = [ci.label];
         if (e.l && !(/human project/i.test(e.l) && /human/i.test(ci.label))) sub.push(e.l);
         if (S.role === 'admin' && mgShort(e)) sub.push(mgShort(e));
-        return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
+        return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           (x.ad ? '<span class="it-t">Journée</span>' : '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>') +
-          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + esc(sub.join(' · ')) + '</span></span>' +
+          '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + (e.pv ? ic('inbox', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(sub.join(' · ')) + '</span></span>' +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
       }).join('') + '</div></section>';
     });
@@ -3033,17 +3085,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.loadingConf) return;
     S.loadingConf = true;
     call('conflicts', {}).then(function (r) {
-      S.loadingConf = false; S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || [];
+      S.loadingConf = false; S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || [];
       todoCount();
       if (S.tab === 'todo') render(); else renderNav();
     })
       .catch(function (e) { S.loadingConf = false; toast(e.message, 'err'); });
   }
   function todoCount() {
-    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length;
+    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length;
   }
   function renderTodo() {
     var pend = S.boot.pending || [], h = '<div class="pad">';
+    var adds = S.adds || []; // v1.9 : ajouts d'un lien « peut ajouter », à valider
+    if (adds.length) h += '<section class="card" id="todo-adds"><header><h3>' + ic('users') + ' Ajouts à valider</h3><span class="mut">' + adds.length + '</span></header>' + adds.map(addCard).join('') + '</section>';
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
     if (!S.conflicts) loadConflicts();
@@ -3076,6 +3130,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         '<button class="btn sm ghost" data-act="ack" data-c="' + esc(e.c) + '" data-i="' + esc(e.i) + '">C\'est voulu</button></div></div>';
     });
     return h + '</section></div>';
+  }
+  function addCard(e) {
+    var k = reg(e), past = e.ad ? e.ed <= today() : e.e < nowP();
+    var when = e.ad ? (e.ed === addDays(e.sd, 1) ? cap(fDL(e.sd)) + ' · journée' : 'Du ' + fD(e.sd) + ' au ' + fD(addDays(e.ed, -1))) : fDT(e.s) + '–' + e.e.slice(11);
+    return '<div class="pcard" style="--c:' + esc(evColor(e)) + '"><div class="pc-h"><i class="dot"></i><div><b>' + esc(e.t) + '</b>' +
+      '<span class="mut">' + esc(when) + (e.l ? ' · ' + esc(e.l) : '') + '</span>' +
+      '<span class="mut">Ajouté par ' + esc(e.by || '?') + (evLabel(e) ? ' · ' + esc(evLabel(e)) : '') + '</span>' +
+      (e.n ? '<span class="nt">' + esc(e.n) + '</span>' : '') +
+      (past ? '<span class="warn-t">' + ic('warn', 'mini') + ' Date passée</span>' : '') + '</div></div>' +
+      '<div class="pc-a"><button class="btn sm primary" data-act="pv-ok" data-k="' + k + '">' + ic('check') + ' Valider</button>' +
+      (e.ad ? '' : '<button class="btn sm" data-act="move-open" data-k="' + k + '">Déplacer</button>') +
+      '<button class="btn sm" data-act="note-go" data-d="' + esc(e.ad ? e.sd : e.s.slice(0, 10)) + '">Voir le jour</button>' +
+      '<button class="btn sm ghost" data-act="pv-no" data-k="' + k + '">Refuser…</button></div></div>';
   }
   function offCard(x) {
     var e = x.ev, k = reg(e), o = x.off, last = addDays(o.ed, -1);
@@ -3294,18 +3361,21 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       return '<div class="empty">Chargement…</div>';
     }
     var vis = cals().filter(function (c) { return c.show && !c.holidays; });
-    var h = '<div class="pad"><p class="mut">Un lien de partage ouvre ton planning en <b>lecture seule</b>, sans compte Google. Tu choisis ce qu\'on voit et tu peux le couper à tout moment.</p>' +
+    var h = '<div class="pad"><p class="mut">Un lien de partage ouvre ton planning en <b>lecture seule</b>, sans compte Google. Tu choisis ce qu\'on voit et tu peux le couper à tout moment. ' +
+      'Avec « Peut ajouter des événements », la personne propose des événements : ils arrivent dans <b>À traiter</b>, où tu les valides, les déplaces ou les refuses. Elle ne peut rien modifier d\'autre.</p>' +
       '<form class="form card" data-form="share"><h3>Nouveau lien</h3><label>Pour qui ?<input name="label" placeholder="Noëlle, la salle…" required></label>' +
       '<fieldset class="radios"><legend>Ce qu\'on voit</legend>' +
       '<label><input type="radio" name="level" value="busy" checked><span><b>Mes disponibilités</b><small>Des blocs « Occupé », sans titres.</small></span></label>' +
       '<label><input type="radio" name="level" value="details"><span><b>Mon planning détaillé</b><small>Titres et lieux (pas les notes ni les coordonnées).</small></span></label></fieldset>' +
+      '<fieldset class="radios"><legend>Ajouts</legend><label><input type="checkbox" name="add"><span><b>Peut ajouter des événements</b><small>Ce qu\'elle ajoute arrive dans À traiter (et une notification si tes alertes sont activées) : tu valides, déplaces ou refuses. Elle ne peut rien modifier ni supprimer d\'autre.</small></span></label></fieldset>' +
       '<div class="lbl">Agendas inclus</div><div class="checks">' + vis.map(function (c) {
         return '<label class="check"><input type="checkbox" name="cal" value="' + esc(c.id) + '" checked><i class="dot" style="--c:' + esc(c.color) + '"></i>' + esc(c.label) + '</label>';
       }).join('') + '</div><div class="sh-foot"><button class="btn primary" type="submit">Créer le lien</button></div></form>';
     h += '<h3 class="sec">Liens actifs <span>' + S.shares.length + '</span></h3>';
     if (!S.shares.length) h += '<p class="mut">Aucun lien pour l\'instant.</p>';
     S.shares.forEach(function (s) {
-      h += '<div class="row-card">' + ic('share') + '<span><b>' + esc(s.label) + '</b><small>' + (s.level === 'details' ? 'Planning détaillé' : 'Disponibilités') + ' · créé le ' + esc(fD(s.cree)) + (s.vu ? ' · ouvert le ' + esc(s.vu) : ' · jamais ouvert') + '</small></span>' +
+      h += '<div class="row-card">' + ic('share') + '<span><b>' + esc(s.label) + '</b><small>' + (s.level === 'details' ? 'Planning détaillé' : 'Disponibilités') + (s.add ? ' · <b>peut ajouter</b>' : '') + ' · créé le ' + esc(fD(s.cree)) + (s.vu ? ' · ouvert le ' + esc(s.vu) : ' · jamais ouvert') + '</small>' +
+        '<button class="link small" data-act="share-add" data-id="' + esc(s.id) + '" data-v="' + (s.add ? '0' : '1') + '">' + (s.add ? 'Ne plus autoriser les ajouts' : 'Autoriser les ajouts (à valider)') + '</button></span>' +
         '<button class="ib sm" data-act="share-copy" data-key="' + esc(s.key) + '" aria-label="Copier le lien">' + ic('copy') + '</button>' +
         '<button class="ib sm" data-act="share-revoke" data-id="' + esc(s.id) + '" aria-label="Couper le lien">' + ic('trash') + '</button></div>';
     });
@@ -3597,7 +3667,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'pick': if (S.view === 'week' && !wide()) { S.date = el.getAttribute('data-d'); S.scrolled['wl' + weekKey(S.date) + S.date] = true; render(); var sec = $('.wl-day[data-d="' + S.date + '"]'); if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); } else go(el.getAttribute('data-d')); break;
       case 'pick-day': S.tab = 'agenda'; S.date = el.getAttribute('data-d'); S.view = 'day'; saveUi(); render(); window.scrollTo(0, 0); break;
       case 'reload': refresh({ conflicts: true }); break;
-      case 'add': openAdd(S.tab === 'coach' && S.coachId ? { type: 'coaching', coachee: S.coachId } : {}); break;
+      case 'add': if (S.role === 'share') { openShareAdd(); break; } openAdd(S.tab === 'coach' && S.coachId ? { type: 'coaching', coachee: S.coachId } : {}); break;
       case 'add-day': openAdd({ date: el.getAttribute('data-d') }); break;
       case 'sheet-close': closeSheet(); break;
       case 'ev': e = evAt(el); if (e) openEvent(e); break;
@@ -3605,6 +3675,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'cancel-open': e = evAt(el); if (e) openCancel(e); break;
       case 'edit-open': e = evAt(el); if (e) openEdit(e); break;
       case 'del-open': e = evAt(el); if (e) openDelete(e); break;
+      case 'pv-ok': e = evAt(el); if (e) act(el, call('validateEvent', { c: e.c, i: e.i }), function (r) { return 'Validé' + (r && r.google ? ' · mis dans Google Agenda' : ''); },
+        function () { dropAdd(e.i); closeSheet(); render(); refresh(); }).catch(function () { }); break;
+      case 'pv-no': e = evAt(el); if (e) openRefuse(e); break;
+      case 'pv-no-go': e = evAt(el); if (e) act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Refusé : retiré du planning',
+        function () { dropAdd(e.i); closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
+      case 'sadd-del': e = evAt(el); if (e) act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Ajout retiré', function () { closeSheet(); refresh(); }).catch(function () { }); break;
+      case 'share-add': act(el, call('updateShare', { id: el.getAttribute('data-id'), add: el.getAttribute('data-v') === '1' }),
+        el.getAttribute('data-v') === '1' ? 'Ce lien peut maintenant ajouter des événements' : 'Ce lien ne peut plus ajouter', function () { S.shares = null; render(); }).catch(function () { }); break;
       case 'del-yes': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Supprimé', function () { closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
       case 'del-off': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Congés supprimés', function () { closeSheet(); S.offList = null; S.conflicts = null; refresh(); }).catch(function () { }); break;
       case 'pending-one': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i, mode: 'pending' }), 'Dans « À traiter »', function () { closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
@@ -3985,6 +4063,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }
   });
   document.addEventListener('change', function (ev) {
+    var sf = ev.target.closest && ev.target.closest('form[data-form=sadd]');
+    if (sf && ev.target.name === 'allDay') $$('.sa-t', sf).forEach(function (x) { x.hidden = ev.target.checked; });
+    if (sf && ev.target.name === 'type') { var o = ev.target.selectedOptions && ev.target.selectedOptions[0]; if (o && sf.dur) sf.dur.innerHTML = durOptions(+o.getAttribute('data-dur') || 60); }
     var el = ev.target, f = el.getAttribute('data-f'), rw = el.getAttribute('data-rep');
     if (el.hasAttribute('data-dp')) { datePicked(el); return; }
     if (el.getAttribute('data-prep') === 'on') { var PO = S.prepDraft || (S.prepDraft = prepSaved()); PO.on = el.checked; render(); return; }
@@ -4056,12 +4137,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (!kind) return;
     ev.preventDefault();
     var btn = f.querySelector('button[type=submit]'), e;
+    if (kind === 'sadd') {
+      var sAll = !!f.allDay.checked, sp = { title: f.title.value, type: f.type ? f.type.value : '', date: f.date.value, allDay: sAll, location: f.location.value, notes: f.notes.value };
+      if (!sAll) { sp.time = f.time.value; sp.dur = +f.dur.value; }
+      act(btn, call('addEvent', sp), 'Ajouté : ' + ((S.boot && S.boot.owner) || 'Max') + ' le validera', function () { closeSheet(); S.date = sp.date; render(); refresh(); }).catch(function () { });
+      return;
+    }
     if (kind === 'move') {
       e = evByK(f.getAttribute('data-k'));
       var scope = f.scope ? (f.querySelector('input[name=scope]:checked') || {}).value : 'one';
       var newS = f.date.value + 'T' + f.time.value, newD = +f.dur.value;
       act(btn, call('moveEvent', { c: e.c, i: e.i, s: newS, dur: newD, scope: scope }),
-        scope === 'following' ? 'Nouveau créneau fixe enregistré' : 'Déplacé au ' + fD(f.date.value) + ' ' + f.time.value, function () {
+        scope === 'following' ? 'Nouveau créneau fixe enregistré' : (e.pv ? 'Déplacé et validé : ' : 'Déplacé au ') + fD(f.date.value) + ' ' + f.time.value, function () {
+          if (e.pv) dropAdd(e.i);
           closeSheet(); if (scope !== 'following') localMove(e, newS, newD);
           if (S.tab === 'agenda') S.date = f.date.value;
           render(); refresh();
@@ -4158,11 +4246,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } else if (kind === 'share') {
       var calsSel = $$('input[name=cal]:checked', f).map(function (x) { return x.value; });
       var all = $$('input[name=cal]', f).length;
-      act(btn, call('createShare', { label: f.label.value, level: (f.querySelector('input[name=level]:checked') || {}).value, cals: calsSel.length === all ? [] : calsSel }), null, function (r) {
+      act(btn, call('createShare', { label: f.label.value, level: (f.querySelector('input[name=level]:checked') || {}).value, cals: calsSel.length === all ? [] : calsSel, add: !!(f.add && f.add.checked) }), null, function (r) {
         S.shares = null;
         var link = shareLink(r.share.key);
         openSheet(sheetHead('Lien prêt', esc(r.share.label)) + '<textarea class="copybox" readonly rows="4">' + esc(link) + '</textarea>' +
-          '<p class="mut small">Envoie-le par SMS ou mail. Il marche sans compte Google et se coupe depuis « Partager ».</p><div class="sh-foot"><button class="btn primary" data-act="copy-link" data-v="' + esc(link) + '">' + ic('copy') + ' Copier le lien</button></div>');
+          '<p class="mut small">Envoie-le par SMS ou mail. Il marche sans compte Google et se coupe depuis « Partager »' + (r.share.add ? '. Avec ce lien, on peut aussi ajouter des événements : tu les valides dans À traiter' : '') + '.</p><div class="sh-foot"><button class="btn primary" data-act="copy-link" data-v="' + esc(link) + '">' + ic('copy') + ' Copier le lien</button></div>');
         render();
       }).catch(function () { });
     } else if (kind === 'settings') {
@@ -4221,7 +4309,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       }
       S.cfg = lsGet('mp_cfg');
       if (!S.cfg) { renderConnect(); return; }
-    } else S.cfg = { u: 'demo', k: 'demo' };
+    } else { // démo : un lien de partage de la démo (#c=…) ouvre la vue partagée
+      var dh = readCfgFromHash();
+      S.cfg = dh && dh.u === 'demo' ? dh : { u: 'demo', k: 'demo' };
+    }
     // Ouvert depuis une notification : ?d=AAAA-MM-JJ → l'agenda de ce jour-là
     var qd = /[?&]d=(\d{4}-\d\d-\d\d)/.exec(location.search || '');
     if (qd) { S.date = qd[1]; S.tab = 'agenda'; try { history.replaceState(null, '', location.pathname); } catch (e) { } }
