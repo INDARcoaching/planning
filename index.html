@@ -1705,9 +1705,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '</div><input type="date" name="date" value="' + esc(d) + '" aria-label="Date">';
     var tNotes = '<label class="notes-l">Notes' + growArea('name="notes"', t.n || '', 'Ajouter une note…') + '</label>';
     if (t.rid) {
-      h += tNotes + '<fieldset class="radios"><legend>Titre et notes</legend>' +
+      h += tNotes + '<fieldset class="radios"><legend>Appliquer à</legend>' +
         '<label><input type="radio" name="scope" value="one" checked><span><b>Seulement cette tâche</b></span></label>' +
-        '<label><input type="radio" name="scope" value="all"><span><b>Toutes les tâches à venir de la répétition</b><small>La date ne change que pour celle-ci.</small></span></label></fieldset>' +
+        '<label><input type="radio" name="scope" value="all"><span><b>Toutes les tâches à venir de la répétition</b><small>Titre et notes ; si tu changes la date, les suivantes se décalent au même rythme.</small></span></label></fieldset>' +
         '<div class="gdest">' + ic('rep', 'mini') + ' <button type="button" class="link" data-act="rule-open" data-rid="' + esc(t.rid) + '">Modifier la répétition</button> · <button type="button" class="link" data-act="rule-stop" data-rid="' + esc(t.rid) + '" data-from="' + esc(addDays(t.rd || d || tt, 1)) + '">Arrêter après celle-ci</button></div>';
     } else {
       h += '<label>Répéter' + repSelect('none', 'tf', false, false) + '</label><div id="tf-rep"></div>' + tNotes;
@@ -1728,14 +1728,16 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function openRule(r) {
     r = r || {};
     var isNew = !r.id, start = r.next || r.start || today();
-    S.rf = { id: r.id || '', rep: isNew ? 'w1' : repVal(r.freq, r.every), rep0: isNew ? '' : repVal(r.freq, r.every), start0: r.start || '', wds: (r.wds || []).slice(), mday: r.mday || +start.slice(8, 10) };
+    // v1.9.1 : modifier → « Prochaine fois le » = date de la prochaine ; la changer fait repartir la répétition de cette date (même rythme)
+    var d0 = isNew ? start : (r.next && r.next > today() ? r.next : today());
+    S.rf = { id: r.id || '', rep: isNew ? 'w1' : repVal(r.freq, r.every), rep0: isNew ? '' : repVal(r.freq, r.every), start0: r.start || '', wds: (r.wds || []).slice(), mday: r.mday || +start.slice(8, 10), d0: d0, dset: false };
     if (isNew) S.rf.wds = [wd(start)];
     var h = sheetHead(isNew ? 'Tâche récurrente' : 'Modifier la répétition', isNew ? '' : esc(r.resume || ''));
     h += '<form class="form" data-form="rule" data-id="' + esc(r.id || '') + '">' +
       '<label>Titre<input name="title" value="' + esc(r.t || '') + '" required autocomplete="off" placeholder="Facture Human, compta…"></label>' +
       '<label>Répéter' + repSelect(S.rf.rep, 'rf', true, false) + '</label><div id="rf-rep"></div>' +
-      '<label class="mini-l">' + (isNew ? 'Première fois le' : 'Appliquer à partir du') + '<input type="date" name="start" value="' + esc(isNew ? start : today()) + '" min="' + today() + '"></label><p class="mut small" id="rf-next"></p>' +
-      (isNew ? '' : '<p class="mut small">Les tâches à venir pas encore faites suivent ; celles déjà faites ne bougent pas.</p>') +
+      '<label class="mini-l">' + (isNew ? 'Première fois le' : 'Prochaine fois le') + '<input type="date" name="start" value="' + esc(d0) + '" min="' + today() + '"></label><p class="mut small" id="rf-next"></p>' +
+      (isNew ? '' : '<p class="mut small">Les tâches à venir pas encore faites suivent ; celles déjà faites ne bougent pas. Change la date pour décaler toute la répétition.</p>') +
       '<label class="notes-l">Notes' + growArea('name="notes"', r.n || '', 'Ajouter une note…') + '</label>' +
       '<div class="sh-foot">' + (isNew ? '' : '<button type="button" class="btn ghost" data-act="rule-stop" data-rid="' + esc(r.id) + '" data-from="' + today() + '">Arrêter</button>') +
       '<button class="btn primary" type="submit">' + (isNew ? 'Créer' : 'Enregistrer') + '</button></div></form>';
@@ -1746,19 +1748,32 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var el = $('#rf-rep'), F = S.rf;
     if (!el || !F) return;
     var o = repOf(F.rep) || { freq: 'week', every: 1 }, cu = repIsCustom(F.rep, F.repCu), f0 = $('form[data-form=rule]');
-    var from0 = (f0 && f0.start.value) || today(), st0 = !F.id || F.rep !== F.rep0 ? (F.start0 && F.start0 > from0 ? F.start0 : from0) : (F.start0 || from0);
+    var from0 = (f0 && f0.start.value) || today(), st0 = !F.id || F.dset || F.rep !== F.rep0 ? from0 : (F.start0 || from0);
     el.innerHTML = (cu ? repCustomRow('rf', F.rep) : '') + (o.freq === 'day' ? '' : o.freq === 'year' ? '<p class="mut small">' + esc(ydayTxt(st0)) + (o.every > 1 ? ', tous les ' + o.every + ' ans' : ' de chaque année') + '.</p>' : o.freq === 'month' ? '<label class="mini-l">Jour du mois<select name="mday">' + Array.apply(null, Array(31)).map(function (x, i) { return '<option value="' + (i + 1) + '"' + (F.mday === i + 1 ? ' selected' : '') + '>' + (i ? i + 1 : '1er') + (i >= 28 ? ' (ou le dernier jour)' : '') + '</option>'; }).join('') + '</select></label>'
       : wdChips(F.wds.length ? F.wds : [wd(today())], 'rf-wd'));
     rfNext();
   }
-  // Aperçu des prochaines dates dans la fiche d'une répétition. Modifier : si la fréquence change, le rythme repart de la date « à partir du ».
+  // Date de la fiche d'une répétition (première / prochaine fois) : son jour de la semaine est coché (seul s'il n'y en avait qu'un), ou son jour du mois.
+  function rfDate(v) {
+    var F = S.rf;
+    if (!F) return;
+    if (F.id) F.dset = v !== F.d0;
+    var o = repOf(F.rep) || { freq: 'week', every: 1 };
+    if (/^\d{4}-\d\d-\d\d$/.test(v) && (!F.id || F.dset)) {
+      if (o.freq === 'week') { var w = wd(v); if (F.wds.indexOf(w) < 0) F.wds = F.wds.length > 1 ? F.wds.concat([w]).sort() : [w]; }
+      else if (o.freq === 'month') F.mday = +v.slice(8, 10);
+    }
+    renderRfRep();
+  }
+  // Aperçu des prochaines dates dans la fiche d'une répétition. Modifier : la répétition repart de « Prochaine fois le » si cette date ou la fréquence change.
   function rfNext() {
     var el = $('#rf-next'), F = S.rf, f = $('form[data-form=rule]');
     if (!el || !F || !f) return;
-    var o = repOf(F.rep) || { freq: 'week', every: 1 }, from = f.start.value || today(), tt = today();
-    if (from < tt) from = tt;
-    var start = !F.id || F.rep !== F.rep0 ? (F.start0 && F.start0 > from ? F.start0 : from) : (F.start0 || from);
-    var wds = F.wds.length ? F.wds : [wd(from)], mday = o.freq === 'month' && f.mday ? +f.mday.value : F.mday;
+    var o = repOf(F.rep) || { freq: 'week', every: 1 }, tt = today(), d = f.start.value || tt, start, from;
+    if (d < tt) d = tt;
+    // Nouvelle, date changée ou autre fréquence : la répétition (re)part de la date ; seuls les jours changent : même rythme dès aujourd'hui
+    if (!F.id || F.dset || F.rep !== F.rep0) { start = d; from = d; } else { start = F.start0 || tt; from = tt; }
+    var wds = F.wds.length ? F.wds : [wd(d)], mday = o.freq === 'month' && f.mday ? +f.mday.value : F.mday;
     el.textContent = repNextTxt(o, wds, mday, start, from);
   }
   // Liste « Répéter » : formulaire d'ajout (d), fiche d'une tâche (tf), fiche d'une répétition (rf).
@@ -3957,8 +3972,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       }
       case 'rule-stop': {
         var srid = el.getAttribute('data-rid'), sfrom = el.getAttribute('data-from');
-        act(el, call('stopTaskRule', { id: srid, from: sfrom }), sfrom > today() ? 'Répétition arrêtée après le ' + fD(addDays(sfrom, -1)) : 'Répétition arrêtée', function () {
-          closeSheet(); S.rules = null; S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh();
+        act(el, call('stopTaskRule', { id: srid, from: sfrom }), sfrom > today() ? 'Répétition arrêtée après le ' + fD(addDays(sfrom, -1)) : 'Répétition arrêtée', function (r) {
+          closeSheet(); applyRuleRes({ gone: (r && r.gone) || [] }); if (r && r.failed) toast(r.failed + (r.failed > 1 ? ' tâches n\'ont' : ' tâche n\'a') + ' pas pu être retirée' + (r.failed > 1 ? 's : supprime-les' : ' : supprime-la') + ' à la main.', 'err');
+          render(); refresh({ conflicts: true });
         }).catch(function () { });
         break;
       }
@@ -4003,6 +4019,42 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       // v1.7.1 : « À traiter » reste juste (cochée : elle quitte « en retard » ; décochée : relue à la prochaine visite)
       if (done) { dropTaskOff(id); renderNav(); } else S.conflicts = null;
     }).catch(function (e) { row.classList.toggle('done', !done); toast(e.message, 'err'); });
+  }
+  // v1.9.1 : réponse d'une modification de répétition → toutes les semaines déjà chargées, la liste et les tâches suivent tout de suite
+  // (les tâches retirées disparaissent, celles déplacées ou créées sont à leur nouvelle date) ; la relecture suit en arrière-plan.
+  function applyRuleRes(r) {
+    if (!r) return;
+    var out = {}, tt = today();
+    (r.gone || []).forEach(function (id) { out[id] = 1; });
+    (r.tasks || []).forEach(function (t) { out[t.i] = 1; });
+    var keep = function (t) { return !out[t.i]; };
+    Object.keys(S.weeks).forEach(function (k) { var w = S.weeks[k]; if (w.tasks) w.tasks = w.tasks.filter(keep); });
+    if (S.list && S.list.tasks) S.list.tasks = S.list.tasks.filter(keep);
+    if (S.tasks) S.tasks = S.tasks.filter(keep);
+    var gone = function (t) { return !(r.gone || []).some(function (id) { return id === t.i; }) && !(r.tasks || []).some(function (x) { return x.i === t.i && x.d >= tt; }); };
+    if (S.late) S.late = S.late.filter(gone);
+    if (S.tasksOff) S.tasksOff = S.tasksOff.filter(function (x) { return gone(x.task); });
+    (r.tasks || []).forEach(function (t) {
+      var w = t.d && S.weeks[weekKey(t.d)];
+      if (w && w.tasks && t.d >= w.from && t.d < w.to) w.tasks.push(t);
+      if (S.list && S.list.tasks && t.d && t.d >= S.list.from && t.d < S.list.to) S.list.tasks.push(t);
+      if (S.tasks) S.tasks.push(t);
+    });
+    Object.keys(S.weeks).forEach(function (k) { S.weeks[k].stale = true; });
+    if (S.list) S.list.stale = true;
+    S.rules = null;
+    todoCount();
+    if (S.tasks) call('tasks', {}).then(function (x) { S.tasks = x.tasks; render(); }).catch(function () { });
+  }
+  // Message après une modification de répétition (combien de tâches suivent ; prévient si une tâche n'a pas pu être modifiée).
+  function ruleMsg(r, head) {
+    var n = (r.tasks || []).length, g = (r.gone || []).length;
+    var m = head + (r.rule ? r.rule.resume : '');
+    if (n || g) m += ' · ' + (n ? (n > 1 ? 'les ' + n + ' tâches à venir suivent' : 'la tâche à venir suit') : '') + (n && g ? ', ' : '') + (g ? g + ' retirée' + (g > 1 ? 's' : '') : '');
+    return m;
+  }
+  function ruleWarn(r) {
+    if (r && r.failed) toast(r.failed + (r.failed > 1 ? ' tâches n\'ont' : ' tâche n\'a') + ' pas pu être modifiée' + (r.failed > 1 ? 's' : '') + ' par Google Tasks : enregistre la répétition à nouveau pour réessayer.', 'err');
   }
   function dropTaskLocal(id) {
     Object.keys(S.weeks).forEach(function (k) { if (S.weeks[k].tasks) S.weeks[k].tasks = S.weeks[k].tasks.filter(function (t) { return t.i !== id; }); });
@@ -4087,7 +4139,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (gbx) { if (el.checked) gbx.checked = true; gbx.disabled = el.checked; }
       return;
     }
-    if (el.name === 'start' && el.closest('form[data-form=rule]')) { renderRfRep(); return; }
+    if (el.name === 'start' && el.closest('form[data-form=rule]')) { rfDate(el.value); return; }
     if (el.name === 'date' && el.closest('form[data-form=taskedit]')) { renderTfRep(); return; }
     if (el.name === 'mday' && el.closest('form[data-form=rule]')) { S.rf.mday = +el.value; rfNext(); return; }
     if (f && D && (f === 'marge' || f === 'margeAv')) { D[f] = el.value === '' ? null : +el.value; return; }
@@ -4190,28 +4242,39 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       var F = S.tf, ti2 = f.getAttribute('data-i'), title2 = f.title.value.trim(), notes2 = f.notes.value, date2 = f.date.value;
       if (!title2) return;
       var scopeAll = F.rid && (f.querySelector('input[name=scope]:checked') || {}).value === 'all';
+      // v1.9.1 : déplacée « pour toutes les tâches à venir » (date à venir) → la répétition repart de sa nouvelle date
+      var moveAll = scopeAll && date2 && date2 !== F.d0 && date2 >= today();
       var up = { i: ti2 };
-      if (date2 !== F.d0) up.date = date2;
-      if (!scopeAll) { if (title2 !== F.t0) up.title = title2; if (notes2 !== F.n0) up.notes = notes2; }
-      var chain = Object.keys(up).length > 1 ? call('updateTask', up) : Promise.resolve(null);
+      if (date2 !== F.d0 && !moveAll) up.date = date2;
+      // v1.9.1 : avec « toutes les tâches à venir », celle-ci est renommée elle aussi (même si elle est en retard)
+      if (title2 !== F.t0) up.title = title2;
+      if (notes2 !== F.n0) up.notes = notes2;
+      var chain = Object.keys(up).length > 1 && !moveAll ? call('updateTask', up) : Promise.resolve(null);
       var msg = 'Tâche enregistrée';
-      if (scopeAll && (title2 !== F.t0 || notes2 !== F.n0)) { chain = chain.then(function () { return call('saveTaskRule', { id: F.rid, title: title2, notes: notes2 }); }); msg = 'Répétition mise à jour'; }
+      if (moveAll) { chain = call('saveTaskRule', { id: F.rid, title: title2, notes: notes2, move: { task: ti2, to: date2 } }); msg = function (r) { return ruleMsg(r, 'Répétition décalée : '); }; }
+      else if (scopeAll && (title2 !== F.t0 || notes2 !== F.n0)) { chain = chain.then(function () { return call('saveTaskRule', { id: F.rid, title: title2, notes: notes2 }); }); msg = function (r) { return ruleMsg(r, 'Répétition mise à jour : '); }; }
       else if (!F.rid && F.rep !== 'none') {
         var sd = date2 || today();
         var fo = repOf(F.rep);
         chain = chain.then(function () { return call('saveTaskRule', { title: title2, notes: notes2, freq: fo.freq, every: fo.every, wds: F.wds || [wd(sd)], mday: +sd.slice(8, 10), start: sd, task: ti2 }); });
         msg = 'Tâche récurrente : ' + repTxt(fo.freq, fo.every, F.wds, sd);
       }
-      act(btn, chain, msg, function () { closeSheet(); S.tasks = null; S.rules = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh({ conflicts: true }); }).catch(function () { });
+      act(btn, chain, msg, function (r) {
+        closeSheet();
+        if (r && r.rule) { applyRuleRes(r); ruleWarn(r); } else { S.tasks = null; S.rules = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); }
+        render(); refresh({ conflicts: true });
+      }).catch(function () { });
     } else if (kind === 'rule') {
       var R = S.rf, rid2 = f.getAttribute('data-id'), st0 = f.start.value || today();
+      if (st0 < today()) st0 = today();
       var ro2 = repOf(R.rep) || { freq: 'week', every: 1 };
       var body2 = { title: f.title.value.trim(), notes: f.notes.value, freq: ro2.freq, every: ro2.every };
       if (ro2.freq === 'month') body2.mday = f.mday ? +f.mday.value : +st0.slice(8, 10);
       else if (ro2.freq === 'week') body2.wds = R.wds.length ? R.wds : [wd(st0)];
-      if (rid2) { body2.id = rid2; body2.from = st0; } else body2.start = st0;
-      act(btn, call('saveTaskRule', body2), function (r) { return (rid2 ? 'Répétition mise à jour : ' : 'Tâche récurrente : ') + r.rule.resume; }, function () {
-        closeSheet(); S.rules = null; S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh();
+      // v1.9.1 : date changée ou autre fréquence → la répétition repart de « Prochaine fois le » ; sinon même rythme (jours, titre, notes)
+      if (rid2) { body2.id = rid2; if (R.dset || R.rep !== R.rep0) body2.start = st0; else body2.from = today(); } else body2.start = st0;
+      act(btn, call('saveTaskRule', body2), function (r) { return rid2 ? ruleMsg(r, 'Répétition mise à jour : ') : 'Tâche récurrente : ' + r.rule.resume; }, function (r) {
+        closeSheet(); applyRuleRes(r); ruleWarn(r); render(); refresh({ conflicts: true });
       }).catch(function () { });
     } else if (kind === 'lfsave') {
       var F3 = lf(), name = f.name.value.trim();
