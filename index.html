@@ -1284,27 +1284,50 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
 
   function weekKey(ds) { return monday(ds); }
   function weekData(ds) { return S.weeks[weekKey(ds)]; }
+  // v1.9.2 : une lecture coûte ~3 s quelle que soit sa durée → on lit plusieurs semaines d'un coup et on les range semaine par semaine.
+  function splitWeeks(w) {
+    var out = [];
+    for (var m = weekKey(w.from); m < w.to; m = addDays(m, 7)) {
+      var e2 = addDays(m, 7), x = { from: m, to: e2, events: [], tasks: [], off: {}, dispo: {} };
+      Object.keys(w).forEach(function (k) { if (!/^(from|to|events|tasks|off|dispo|ts|stale)$/.test(k)) x[k] = w[k]; });
+      (w.events || []).forEach(function (e) {
+        if (e.ad ? (e.sd < e2 && e.ed > m) : (e.s.slice(0, 10) < e2 && (e.e || e.s).slice(0, 10) >= m)) x.events.push(e);
+      });
+      (w.tasks || []).forEach(function (t) { if (t.d >= m && t.d < e2) x.tasks.push(t); });
+      Object.keys(w.off || {}).forEach(function (d) { if (d >= m && d < e2) x.off[d] = w.off[d]; });
+      Object.keys(w.dispo || {}).forEach(function (d) { if (d >= m && d < e2) x.dispo[d] = w.dispo[d]; });
+      out.push(x);
+    }
+    return out;
+  }
   // Une seule lecture en cours par semaine : on renvoie la même promesse (sinon boucle de rendus).
+  // v1.9.2 : une semaine qui manque est lue avec ses voisines (de la semaine d'avant à 2 semaines après).
   function loadWeek(ds, force) {
     var mon = weekKey(ds);
     if (S.loading[mon]) return S.loading[mon];
     if (!force && S.weeks[mon] && !S.weeks[mon].stale) return Promise.resolve(S.weeks[mon]);
-    var pr = call('range', { from: mon, to: addDays(mon, 7) }).then(function (w) {
-      delete S.loading[mon]; setWeek(w); return w;
-    }, function (e) { delete S.loading[mon]; throw e; });
-    S.loading[mon] = pr;
+    return loadSpan(addDays(mon, -7), addDays(mon, 21));
+  }
+  // Lit en une fois les semaines du lundi a (inclus) au lundi b (exclu), sans celles déjà en cours de lecture au début et à la fin.
+  function loadSpan(a, b) {
+    while (a < b && S.loading[a]) a = addDays(a, 7);
+    while (b > a && S.loading[addDays(b, -7)]) b = addDays(b, -7);
+    if (a >= b) return S.loading[addDays(a, -7)] || Promise.resolve();
+    var pr = call('range', { from: a, to: b }).then(function (w) {
+      done(); setWeek(w); return w;
+    }, function (e) { done(); throw e; });
+    function done() { for (var m = a; m < b; m = addDays(m, 7)) if (S.loading[m] === pr) delete S.loading[m]; }
+    for (var m = a; m < b; m = addDays(m, 7)) S.loading[m] = pr;
     return pr;
   }
   function setWeek(w) {
-    S.weeks[w.from] = w;
-    w.ts = Date.now();
-    if (!DEMO && S.role === 'admin') {
-      lsSet('mp_w_' + w.from, w);
-      var keys = lsGet('mp_wk') || [];
-      keys = keys.filter(function (k) { return k !== w.from; }).concat([w.from]);
-      while (keys.length > 6) lsDel('mp_w_' + keys.shift());
-      lsSet('mp_wk', keys);
-    }
+    var keys = !DEMO && S.role === 'admin' ? (lsGet('mp_wk') || []) : null;
+    splitWeeks(w).forEach(function (x) {
+      x.ts = Date.now();
+      S.weeks[x.from] = x;
+      if (keys) { lsSet('mp_w_' + x.from, x); keys = keys.filter(function (k) { return k !== x.from; }).concat([x.from]); }
+    });
+    if (keys) { while (keys.length > 12) lsDel('mp_w_' + keys.shift()); lsSet('mp_wk', keys); }
   }
   // Mises à jour locales immédiates (le rafraîchissement suit en arrière-plan).
   function localRemove(c, i) {
@@ -1331,7 +1354,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     S.coachData = {};
     if (S.list) S.list.stale = true;
     if (opts.conflicts || S.tab === 'todo') S.conflicts = null;
-    return call('boot', { from: mon, to: addDays(mon, 7) }).then(function (b) {
+    return bootCall().then(function (b) {
       var week = applyBoot(b);
       if (week) setWeek(week);
       S.lastFetch = Date.now();
@@ -1341,6 +1364,16 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       prefetch();
     }).catch(function (e) { toast(e.message, 'err'); render(); });
   }
+  // v1.9.2 : boot avec 4 semaines (2 avant, celle affichée, celle d'après) ; les semaines suivantes sont lues en même temps.
+  function bootCall() {
+    var mon = weekKey(S.date), a = addDays(mon, -14), b = addDays(mon, 14);
+    var pr = call('boot', { from: a, to: b });
+    function done() { for (var m = a; m < b; m = addDays(m, 7)) if (S.loading[m] === pr) delete S.loading[m]; }
+    for (var m = a; m < b; m = addDays(m, 7)) S.loading[m] = pr;
+    pr.then(done, done);
+    prefetch();
+    return pr;
+  }
   function applyBoot(b) {
     var week = b.week;
     delete b.week;
@@ -1349,10 +1382,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     b.week = undefined;
     return week;
   }
+  // v1.9.2 : de 2 semaines avant à 5 semaines après celle affichée, ce qui manque (ou a changé) est lu, une lecture par suite de semaines ;
+  // au bout de cette fenêtre, on lit 4 semaines d'avance d'un coup (en avançant semaine par semaine, une lecture toutes les 4 semaines).
   function prefetch() {
-    var mon = weekKey(S.date);
-    [addDays(mon, 7), addDays(mon, -7)].forEach(function (m) {
-      if (!S.weeks[m] || S.weeks[m].stale) loadWeek(m, true).then(function () { if (weekKey(S.date) === m) render(); }).catch(function () { });
+    var mon = weekKey(S.date), lo = addDays(mon, -14), hi = addDays(mon, 42), runs = [], cur = null;
+    for (var m = lo; m < hi; m = addDays(m, 7)) {
+      var w = S.weeks[m], need = (!w || w.stale) && !S.loading[m];
+      if (need) { if (!cur) runs.push(cur = [m, addDays(m, 7)]); else cur[1] = addDays(m, 7); } else cur = null;
+    }
+    runs.forEach(function (r) {
+      var days = function () { return Math.round((d2ms(r[1]) - d2ms(r[0])) / 864e5); };
+      if (r[1] === hi) { r[1] = addDays(r[1], 21); while (days() > 56) r[1] = addDays(r[1], -7); }
+      else if (r[0] === lo) { r[0] = addDays(r[0], -21); while (days() > 56) r[0] = addDays(r[0], 7); }
+      loadSpan(r[0], r[1]).then(function () { var c = weekKey(S.date); if (c >= r[0] && c < r[1]) render(); }).catch(function () { });
     });
   }
 
@@ -1818,7 +1860,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function loadRules() {
     if (S.loadingRules) return;
     S.loadingRules = true;
-    call('taskRules', {}).then(function (r) { S.loadingRules = false; S.rules = r.rules; if (S.more === 'tasks') render(); }).catch(function (e) { S.loadingRules = false; S.rules = []; toast(e.message, 'err'); });
+    if (!S.rules && !S.rulesSeen && !DEMO && S.role === 'admin') S.rules = lsGet('mp_rules');
+    S.rulesSeen = true;
+    call('taskRules', {}).then(function (r) { S.loadingRules = false; S.rules = r.rules; if (!DEMO && S.role === 'admin') lsSet('mp_rules', r.rules); if (S.more === 'tasks') render(); }).catch(function (e) { S.loadingRules = false; if (!S.rules) S.rules = []; toast(e.message, 'err'); });
   }
 
   function renderTimeline(days) {
@@ -2878,10 +2922,28 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   function monthLabel(m) { return cap(MOIS[+m.slice(5, 7) - 1]) + ' ' + m.slice(0, 4); }
   function normQ(x) { return window.MPParser.normText(String(x || '').toLowerCase()); }
+  // v1.9.2 : la période de la liste prise dans les semaines déjà lues (mêmes créneaux qu'une lecture : ceux qui chevauchent la période)
+  function listFromWeeks(from, to) {
+    var ev = [], tk = [], seen = {}, off = {};
+    for (var m = weekKey(from); m < to; m = addDays(m, 7)) {
+      var w = S.weeks[m];
+      if (!w || w.stale || !w.events) return null;
+      w.events.forEach(function (e) {
+        var k = e.c + '|' + e.i;
+        if (seen[k] || !(e.ad ? (e.sd < to && e.ed > from) : (e.s < to + 'T00:00' && e.e > from + 'T00:00'))) return;
+        seen[k] = 1; ev.push(e);
+      });
+      (w.tasks || []).forEach(function (t) { if (t.d >= from && t.d < to && !seen['t' + t.i]) { seen['t' + t.i] = 1; tk.push(t); } });
+      Object.keys(w.off || {}).forEach(function (d) { if (d >= from && d < to) off[d] = w.off[d]; });
+    }
+    return { events: ev, tasks: tk, off: off };
+  }
   function loadList() {
     var F = lf(), rg = lfRange(F), from = rg[0], to = rg[1], key = from + '|' + to;
     if (S.list && S.list.key === key && !S.list.stale) return;
     if (S.listLoading === key) return;
+    var fw = listFromWeeks(from, to);
+    if (fw) { S.listLoading = null; S.list = { key: key, from: from, to: to, events: fw.events, tasks: fw.tasks, off: fw.off }; return; }
     S.listLoading = key;
     var parts = [];
     for (var a = from; a < to; a = addDays(a, 56)) parts.push([a, addDays(a, 56) < to ? addDays(a, 56) : to]);
@@ -3100,12 +3162,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.loadingConf) return;
     S.loadingConf = true;
     call('conflicts', {}).then(function (r) {
-      S.loadingConf = false; S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || [];
+      S.loadingConf = false; S.confStale = false; useConflicts(r);
+      if (!DEMO && S.role === 'admin') lsSet('mp_conf', r);
       todoCount();
       if (S.tab === 'todo') render(); else renderNav();
     })
       .catch(function (e) { S.loadingConf = false; toast(e.message, 'err'); });
   }
+  function useConflicts(r) { S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || []; }
   function todoCount() {
     if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length;
   }
@@ -3115,7 +3179,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (adds.length) h += '<section class="card" id="todo-adds"><header><h3>' + ic('users') + ' Ajouts à valider</h3><span class="mut">' + adds.length + '</span></header>' + adds.map(addCard).join('') + '</section>';
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
-    if (!S.conflicts) loadConflicts();
+    if (!S.conflicts || S.confStale) loadConflicts();
     var offs = S.offs || [], notes = S.notes || [], tks = S.tasksOff || [], late = S.late || [];
     // v1.7 : tâches dont la date est passée et pas faites, pour ne rien oublier
     h += '</section><section class="card" id="todo-late"><header><h3>' + ic('list') + ' Tâches en retard</h3>' + (S.conflicts ? '<span class="mut">' + late.length + '</span>' : '') + '</header>';
@@ -3286,10 +3350,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       (DEMO ? '' : '<button class="mi" data-act="logout">' + ic('out') + '<span><b>Déconnecter cet appareil</b><small>Il faudra rouvrir ton lien de connexion</small></span></button>') +
       '</div><p class="mut small center">Mon Planning · version ' + esc(b.v || '') + '</p></div>';
   }
+  // v1.9.2 : la dernière réponse gagne (une lecture partie avant une modification ne la remplace pas) ; gardée sur l'appareil.
+  function loadTasks() {
+    var id = S.tasksReq = (S.tasksReq || 0) + 1;
+    call('tasks', {}).then(function (r) { if (id !== S.tasksReq) return; S.tasks = r.tasks; if (!DEMO && S.role === 'admin') lsSet('mp_tasks', r.tasks); render(); })
+      .catch(function (e) { if (id !== S.tasksReq) return; if (!S.tasks) S.tasks = []; toast(e.message, 'err'); render(); });
+  }
   function renderTasks() {
     if (!S.tasks) {
-      call('tasks', {}).then(function (r) { S.tasks = r.tasks; render(); }).catch(function (e) { S.tasks = []; toast(e.message, 'err'); render(); });
-      return '<div class="empty">Chargement des tâches…</div>';
+      loadTasks();
+      var tc = !S.tasksSeen && !DEMO && S.role === 'admin' ? lsGet('mp_tasks') : null;
+      S.tasksSeen = true;
+      if (!tc) return '<div class="empty">Chargement des tâches…</div>';
+      S.tasks = tc;
     }
     var t = today(), late = [], tod = [], next = [], nodate = [], done = [];
     S.tasks.forEach(function (k) {
@@ -3957,7 +4030,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         break;
       }
       case 'sync-now': act(el, call('syncNow', {}), 'Synchronisé', function () { S.conflicts = null; refresh(); }).catch(function () { }); break;
-      case 'logout': lsDel('mp_cfg'); lsDel('mp_boot'); (lsGet('mp_wk') || []).forEach(function (k) { lsDel('mp_w_' + k); }); lsDel('mp_wk'); location.hash = ''; location.reload(); break;
+      case 'logout': lsDel('mp_cfg'); lsDel('mp_boot'); (lsGet('mp_wk') || []).forEach(function (k) { lsDel('mp_w_' + k); }); lsDel('mp_wk'); lsDel('mp_conf'); lsDel('mp_tasks'); lsDel('mp_rules'); location.hash = ''; location.reload(); break;
       case 'task-toggle': toggleTask(el); break;
       case 'task-open': { var to = taskById(el.getAttribute('data-i')); if (to) openTask(to); break; }
       case 'tf-date': { var tfd = el.closest('form').date; tfd.value = el.getAttribute('data-v'); renderTfRep(); break; }
@@ -4044,7 +4117,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.list) S.list.stale = true;
     S.rules = null;
     todoCount();
-    if (S.tasks) call('tasks', {}).then(function (x) { S.tasks = x.tasks; render(); }).catch(function () { });
+    if (S.tasks) loadTasks();
   }
   // Message après une modification de répétition (combien de tâches suivent ; prévient si une tâche n'a pas pu être modifiée).
   function ruleMsg(r, head) {
@@ -4390,12 +4463,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var cached = !DEMO ? lsGet('mp_boot') : null;
     if (cached && cached.role === 'admin') {
       S.boot = cached; S.role = 'admin';
-      var w = lsGet('mp_w_' + weekKey(S.date));
-      if (w) { w.stale = true; S.weeks[w.from] = w; }
+      // v1.9.2 : toutes les semaines gardées sur l'appareil s'affichent tout de suite (relues juste après), À traiter aussi
+      (lsGet('mp_wk') || []).forEach(function (k) { var w = lsGet('mp_w_' + k); if (w && w.from === k) { w.stale = true; S.weeks[k] = w; } });
+      var cf = lsGet('mp_conf');
+      if (cf && cf.conflicts) { useConflicts(cf); S.confStale = true; }
     }
     render();
-    var mon = weekKey(S.date);
-    call('boot', { from: mon, to: addDays(mon, 7) }).then(function (b) {
+    bootCall().then(function (b) {
       var week = applyBoot(b);
       if (week) setWeek(week);
       S.lastFetch = Date.now();
