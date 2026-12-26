@@ -508,6 +508,14 @@ label.check.dof input { width: 18px; height: 18px; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { background: #8e1c17; }
 body.share .toast { bottom: 24px; }
+/* v1.9.3 : envoi en arrière-plan */
+.tl-ev.pend, .it.pend, .chip.pend, .task.pend { opacity: .55; }
+.toast.act { pointer-events: auto; display: flex; align-items: center; gap: 12px; width: max-content; }
+.toast .tact { flex: none; background: none; color: #fff; border: 1px solid rgba(255,255,255,.65); border-radius: 8px; padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+.ob { position: fixed; left: 16px; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 30px); z-index: 32; display: inline-flex; align-items: center; gap: 8px; max-width: calc(100vw - 112px);
+  background: #1d1d1b; color: #fff; padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow); pointer-events: none; }
+.ob[hidden], body.share .ob { display: none; }
+.pcard.fail .pc-h b { word-break: break-word; }
 
 /* --- connexion --- */
 body.connect { background: var(--head); }
@@ -562,6 +570,7 @@ body.demo .hdr::after { content: "Démo · données fictives"; position: absolut
   .main { padding-bottom: 100px; }
   .fab { bottom: 28px; right: 28px; }
   .toast { bottom: 30px; }
+  .ob { left: 108px; bottom: 28px; }
   .tl { margin: 12px 16px 0; }
   .tl-scroll { max-height: calc(100vh - 150px); overflow-y: auto; overscroll-behavior: contain; }
   .daybar { padding: 12px 18px 0; }
@@ -1072,7 +1081,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   var S = {
     cfg: null, boot: null, role: null, tab: 'agenda', view: 'week', date: today(), weeks: {}, loading: {},
     coachId: null, coachData: {}, more: null, conflicts: null, tasks: null, offList: null, shares: null,
-    search: '', hide: {}, busy: 0, evs: [], sev: [], lastFetch: 0, scrolled: {}, archived: false
+    search: '', hide: {}, busy: 0, evs: [], sev: [], lastFetch: 0, scrolled: {}, archived: false, gen: 0, wgen: {}, tgen: 0
   };
   var D = null; // brouillon de l'ajout
   var ui = lsGet('mp_ui') || {};
@@ -1097,9 +1106,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } catch (e) { for (var j = 0; j < 16; j++) s += abc.charAt(Math.floor(Math.random() * 36)); }
     return s;
   }
-  function rawCall(a, p) {
+  function rawCall(a, p, rid) {
     if (DEMO) return window.MP_DEMO.call(a, p || {}, S.cfg && S.cfg.k !== 'demo' ? S.cfg.k : undefined);
-    var body = JSON.stringify({ k: S.cfg.k, a: a, p: p || {}, r: reqId() });
+    var body = JSON.stringify({ k: S.cfg.k, a: a, p: p || {}, r: rid || reqId() });
     return new Promise(function (resolve, reject) {
       var done = false, live = 0, sent = 0, srvErr = null, netErr = null, timers = [], ctrls = [];
       function end(err, d) {
@@ -1142,9 +1151,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       timers.push(setTimeout(function () { end(srvErr || new Error('Délai dépassé : Google met trop de temps à répondre.')); }, CALL_MAX));
     });
   }
-  function call(a, p) {
+  function call(a, p, rid) {
     S.busy++; busyBar();
-    return rawCall(a, p).then(function (d) { S.busy--; busyBar(); return d; }, function (e) {
+    return rawCall(a, p, rid).then(function (d) { S.busy--; busyBar(); return d; }, function (e) {
       S.busy--; busyBar();
       if (/Lien invalide|révoqué|Lien de connexion invalide/.test(e.message) && !DEMO) {
         lsDel('mp_cfg'); S.cfg = null; renderConnect(e.message); throw e;
@@ -1313,17 +1322,22 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     while (a < b && S.loading[a]) a = addDays(a, 7);
     while (b > a && S.loading[addDays(b, -7)]) b = addDays(b, -7);
     if (a >= b) return S.loading[addDays(a, -7)] || Promise.resolve();
-    var pr = call('range', { from: a, to: b }).then(function (w) {
-      done(); setWeek(w); return w;
+    var g0 = S.gen, pr = call('range', { from: a, to: b }).then(function (w) {
+      done(); setWeek(w, g0); return w;
     }, function (e) { done(); throw e; });
     function done() { for (var m = a; m < b; m = addDays(m, 7)) if (S.loading[m] === pr) delete S.loading[m]; }
     for (var m = a; m < b; m = addDays(m, 7)) S.loading[m] = pr;
     return pr;
   }
-  function setWeek(w) {
-    var keys = !DEMO && S.role === 'admin' ? (lsGet('mp_wk') || []) : null;
+  // v1.9.3 : une semaine avec une modification pas encore enregistrée (ou faite après le départ de cette lecture) reste comme affichée ;
+  // elle est relue une fois tout envoyé.
+  function setWeek(w, g0) {
+    var keys = !DEMO && S.role === 'admin' ? (lsGet('mp_wk') || []) : null, pw = obWeeks();
     splitWeeks(w).forEach(function (x) {
+      var old = S.weeks[x.from];
+      if (old && (pw[x.from] || (g0 !== undefined && (S.wgen[x.from] || 0) > g0))) return;
       x.ts = Date.now();
+      if (pw[x.from]) x.stale = true;
       S.weeks[x.from] = x;
       if (keys) { lsSet('mp_w_' + x.from, x); keys = keys.filter(function (k) { return k !== x.from; }).concat([x.from]); }
     });
@@ -1331,32 +1345,306 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   // Mises à jour locales immédiates (le rafraîchissement suit en arrière-plan).
   function localRemove(c, i) {
-    Object.keys(S.weeks).forEach(function (k) { var w = S.weeks[k]; if (w.events) w.events = w.events.filter(function (e) { return !(e.c === c && e.i === i); }); });
+    var not = function (e) { return !(e.c === c && e.i === i); };
+    Object.keys(S.weeks).forEach(function (k) { var w = S.weeks[k]; if (w.events) w.events = w.events.filter(not); });
+    if (S.list && S.list.events) S.list.events = S.list.events.filter(not); // v1.9.3 : la Liste suit tout de suite
     var other = function (x) { return !(x.ev.c === c && x.ev.i === i); };
     if (S.offs) S.offs = S.offs.filter(other);
     if (S.conflicts) S.conflicts = S.conflicts.filter(other);
   }
+  // v1.9.3 : dans chaque semaine chargée qu'il touche (comme une lecture) et dans la Liste, sans doublon.
   function localAdd(e) {
     if (!e) return;
-    var w = S.weeks[weekKey(e.ad ? e.sd : e.s.slice(0, 10))];
-    if (w && w.events) w.events.push(e);
+    var not = function (o) { return !(o.c === e.c && o.i === e.i); }, L = S.list;
+    evWeeks(e).forEach(function (m) { var w = S.weeks[m]; if (w && w.events) w.events = w.events.filter(not).concat([e]); });
+    if (L && L.events && (e.ad ? (e.sd < L.to && e.ed > L.from) : (e.s < L.to + 'T00:00' && e.e > L.from + 'T00:00'))) L.events = L.events.filter(not).concat([e]);
   }
-  function localMove(e, s, dur) {
+  function localMove(e, s, dur, pend) {
     var n = {};
     for (var k in e) n[k] = e[k];
     n.s = s; n.e = addMinL(s, dur);
+    if (pend) n.pend = 1;
     localRemove(e.c, e.i); localAdd(n);
+    return n;
+  }
+  // Lundis des semaines qu'un créneau touche (comme splitWeeks).
+  function evWeeks(e) {
+    var out = [];
+    if (!e || !(e.ad ? e.sd : e.s)) return out;
+    var a = e.ad ? e.sd : e.s.slice(0, 10), b = e.ad ? addDays(e.ed || addDays(e.sd, 1), -1) : (e.e || e.s).slice(0, 10);
+    for (var m = weekKey(a); m <= b && out.length < 60; m = addDays(m, 7)) out.push(m);
+    return out.length ? out : [weekKey(a)];
+  }
+  function uniq(a) { var o = {}, r = []; (a || []).forEach(function (x) { if (x && !o[x]) { o[x] = 1; r.push(x); } }); return r; }
+  function tmpId() { return 'tmp' + reqId().slice(0, 10); }
+  function evWhat(e) { return (e.t || 'Sans titre') + ' · ' + (e.ad ? fD(e.sd) : fDT(e.s)); }
+  // Créneau affiché en attendant celui de Google (même allure : type, coaché, couleur, lieu, marges).
+  function tmpEvent(b) {
+    var ty = typeById(b.type) || {}, co = b.coacheeId ? coachee(b.coacheeId) : null;
+    var e = { c: '_tmp', i: tmpId(), t: b.title || (co ? coachTitle(co) : ty.label || 'Sans titre'), app: true, ty: b.type, cid: b.coacheeId || '',
+      k: b.type === 'coaching' ? 'coaching' : 'event', l: b.location || (co && co.lieu) || ty.lieu || '', n: b.notes || '', pend: 1 };
+    if (b.color) { e.cl = b.color; e.ccl = true; }
+    if (b.allDay) { e.ad = true; e.sd = b.date; e.ed = addDays(b.endDate && b.endDate > b.date ? b.endDate : b.date, 1); return e; }
+    e.s = b.date + 'T' + b.time; e.e = addMinL(e.s, +b.dur || 60);
+    var dm = defaultMarge(e), num = function (v) { return v !== undefined && v !== null && v !== '' ? +v : null; }, ma = num(b.marge), mb = num(b.margeAv);
+    e.mg = ma === null ? dm.a : ma; e.mgb = mb === null ? dm.b : mb;
+    if (ma !== null) e.mgx = ma;
+    if (mb !== null) e.mgbx = mb;
+    if (num(b.al) !== null) e.al = num(b.al);
+    return e;
+  }
+  // Créneau tel qu'il sera après « Modifier » (Google renvoie le sien à la réponse).
+  function evEdited(e, p) {
+    var n = {}, k;
+    for (k in e) n[k] = e[k];
+    if (p.title !== undefined) n.t = p.title || e.t;
+    if (p.notes !== undefined) n.n = p.notes;
+    if (p.location !== undefined) n.l = p.location;
+    if (e.ad && p.date) { n.sd = p.date; n.ed = addDays(p.endDate && p.endDate > p.date ? p.endDate : p.date, 1); }
+    else if (!e.ad && p.date && p.time) { n.s = p.date + 'T' + p.time; n.e = addMinL(n.s, +p.dur || minsBetween(e.s, e.e)); }
+    if (p.color !== undefined) { n.cl = p.color; n.ccl = !!p.color; }
+    var dm = defaultMarge(n);
+    if (p.marge !== undefined) { if (p.marge === '') { delete n.mgx; n.mg = dm.a; } else n.mg = n.mgx = +p.marge; }
+    if (p.margeAv !== undefined) { if (p.margeAv === '') { delete n.mgbx; n.mgb = dm.b; } else n.mgb = n.mgbx = +p.margeAv; }
+    n.pend = 1;
+    return n;
+  }
+  function unpend(c, i) {
+    var f = function (e) { if (e.c === c && e.i === i) delete e.pend; };
+    Object.keys(S.weeks).forEach(function (k) { (S.weeks[k].events || []).forEach(f); });
+    if (S.list && S.list.events) S.list.events.forEach(f);
+  }
+  function taskLists() {
+    return [S.late || [], (S.tasksOff || []).map(function (x) { return x.task; }), S.tasks || [], (S.list && S.list.tasks) || []]
+      .concat(Object.keys(S.weeks).map(function (k) { return S.weeks[k].tasks || []; }));
+  }
+  function taskUnpend(id) { taskLists().forEach(function (l) { l.forEach(function (t) { if (t && t.i === id) delete t.pend; }); }); }
+  function taskAddLocal(t) {
+    if (!t || !t.i) return;
+    if (t.d) { var w = S.weeks[weekKey(t.d)]; if (w && w.tasks) w.tasks.push(t); }
+    if (S.list && S.list.tasks && t.d && t.d >= S.list.from && t.d < S.list.to) S.list.tasks.push(t);
+    if (S.tasks) S.tasks.push(t);
+  }
+  // Tâche modifiée partout où elle est affichée (semaines, Liste, Plus › Tâches, À traiter) ; renvoie de quoi revenir en arrière.
+  function taskChange(id, ch) {
+    var o = taskById(id), n = {}, k;
+    if (!o) return function () { };
+    for (k in o) n[k] = o[k];
+    for (k in ch) n[k] = ch[k];
+    n.pend = 1;
+    var swap = function (a, b) {
+      if (S.late) S.late = S.late.map(function (t) { return t.i === id ? b : t; });
+      if (S.tasksOff) S.tasksOff.forEach(function (x) { if (x.task && x.task.i === id) x.task = b; });
+    };
+    dropTaskLocal(id, true); taskAddLocal(n);
+    if (n.done || (ch.d !== undefined && (!n.d || n.d >= today()))) dropTaskOff(id); // quitte « en retard » / « jour férié »
+    else swap(o, n);
+    return function () { dropTaskLocal(id, true); delete o.pend; taskAddLocal(o); swap(n, o); S.confStale = true; };
+  }
+  function obHasEv(c, i) { return OB.q.some(function (it) { return it.p && it.p.c === c && it.p.i === i; }); }
+  function obHasTask(id) { return OB.q.some(function (it) { return it.tk && it.p && it.p.i === id; }); }
+
+  // ------------------------------------------------------------------ envois en arrière-plan (v1.9.3)
+  /* La fiche se ferme et la modification s'affiche tout de suite ; l'envoi part derrière, un à la fois, dans l'ordre, gardé sur
+   * l'appareil (mp_out) jusqu'à la réponse. Sans réponse (réseau, Google), il repart avec le même identifiant : le serveur reconnaît
+   * une écriture déjà faite pendant 10 min (v1.6.2) ; passé 8 min, on ne renvoie plus tout seul. Hors connexion, rien ne part.
+   * Refusé par Google : l'affichage revient en arrière, un bandeau le dit et la modification reste dans « À traiter » ›
+   * « Pas enregistré » (mp_fail) : Réessayer / Abandonner. Une fois tout parti, une relecture remet l'affichage comme dans Google. */
+  var OB_DEDUP = 8 * 60000, OB_OLD = 12 * 3600000, OB_SLOW = 6000;
+  var OB_LOST = 'Pas de réponse de Google : regarde dans ton planning si c\'est fait avant de réessayer';
+  var OB_WAIT = 'Encore un instant : c\'est en cours d\'enregistrement';
+  var OB = { q: [], fail: [], fx: {}, run: false, timer: null, dt: null, pt: null, any: false };
+  function obLoad() {
+    if (DEMO) return;
+    var q = lsGet('mp_out') || [], now = Date.now();
+    OB.fail = lsGet('mp_fail') || [];
+    OB.q = [];
+    q.forEach(function (it) {
+      if (!it || !it.r || !it.a) return;
+      if (it.t1 && now - it.t1 > OB_DEDUP) obFailRec(it, OB_LOST, 1);
+      else if (!it.t1 && now - it.at > OB_OLD) obFailRec(it, 'Pas envoyé : l\'appli a été fermée avant', 0);
+      else OB.q.push(it);
+    });
+    obSave();
+  }
+  function obSave() { if (!DEMO) { lsSet('mp_out', OB.q); lsSet('mp_fail', OB.fail); } }
+  function obWeeks() { var o = {}; OB.q.forEach(function (it) { (it.wk || []).forEach(function (m) { o[m] = 1; }); }); return o; }
+  function obTasks() { return OB.q.some(function (it) { return it.tk; }); }
+  function obTouch(it) {
+    S.gen++;
+    (it.wk || []).forEach(function (m) { S.wgen[m] = S.gen; });
+    if (it.tk) S.tgen = S.gen;
+    S.confStale = true;
+  }
+  // o = { a, p, lbl (ce que c'est, pour « À traiter »), wk (lundis touchés), tk (touche aux tâches), undo(), done(réponse) }
+  function queue(o) {
+    var it = { r: reqId(), a: o.a, p: o.p, lbl: o.lbl, at: Date.now(), n: 0, t1: 0, wk: uniq(o.wk), tk: o.tk ? 1 : 0 };
+    OB.q.push(it);
+    OB.fx[it.r] = { undo: o.undo, done: o.done };
+    obTouch(it); obSave(); obPill(); obNext();
+    return it;
+  }
+  function obNext() {
+    if (OB.run || !OB.q.length || !S.cfg) return;
+    clearTimeout(OB.timer); OB.timer = null;
+    var it = OB.q[0];
+    if (it.t1 && Date.now() - it.t1 > OB_DEDUP) { obFail(it, OB_LOST, 1); obNext(); return; }
+    if (navigator.onLine === false) { obPill(); OB.timer = setTimeout(obNext, 15000); return; } // repart dès que le réseau revient
+    OB.run = true; it.n++;
+    if (!it.t1) it.t1 = Date.now();
+    obSave(); obPill();
+    call(it.a, it.p, it.r).then(function (r) {
+      OB.run = false;
+      if (OB.q[0] === it) obDone(it, r);
+      obNext();
+    }, function (e) {
+      OB.run = false;
+      if (OB.q[0] !== it) { obNext(); return; }
+      if (e && e.server) { obFail(it, e.message, 0); obNext(); return; }
+      obSave(); obPill(); // pas de réponse : renvoyé un peu plus tard, avec le même identifiant
+      OB.timer = setTimeout(obNext, Math.min(60000, 4000 * it.n));
+    });
+  }
+  function obDone(it, r) {
+    OB.q = OB.q.filter(function (x) { return x !== it; });
+    var fx = OB.fx[it.r];
+    delete OB.fx[it.r];
+    OB.any = true;
+    if (fx && fx.done) { try { fx.done(r); } catch (e) { } }
+    obSave(); obPill();
+    if (fx && fx.done) render();
+    obDrain();
+  }
+  function obFailRec(it, msg, unknown) {
+    OB.fail = [{ r: it.r, a: it.a, p: it.p, lbl: it.lbl, at: it.at, ft: nowP(), e: String(msg || 'Erreur'), u: unknown ? 1 : 0, wk: it.wk || [], tk: it.tk || 0 }].concat(OB.fail).slice(0, 30);
+  }
+  function obFail(it, msg, unknown) {
+    OB.q = OB.q.filter(function (x) { return x !== it; });
+    var fx = OB.fx[it.r];
+    delete OB.fx[it.r];
+    OB.any = true;
+    if (fx && fx.undo) { try { fx.undo(); } catch (e) { } }
+    obFailRec(it, msg, unknown);
+    obSave(); obPill();
+    render();
+    toast('Pas enregistré : ' + it.lbl, 'err', 'Voir');
+    obDrain();
+  }
+  // Tout est parti : une relecture (agenda, tâches, À traiter) remet l'affichage exactement comme dans Google.
+  function obDrain() {
+    if (OB.q.length || !OB.any) return;
+    clearTimeout(OB.dt);
+    OB.dt = setTimeout(function () {
+      if (OB.q.length || !OB.any || !S.boot) return;
+      OB.any = false;
+      if (S.tasks) loadTasks();
+      refresh({ keep: true });
+    }, 300);
+  }
+  // Pastille « N modifications en attente » : seulement si l'envoi tarde (plus de 6 s), s'il y en a plusieurs, ou hors connexion.
+  function obPill() {
+    var el = $('#ob');
+    if (!el) return;
+    clearTimeout(OB.pt);
+    var n = OB.q.length, h0 = OB.q[0], off = navigator.onLine === false;
+    var slow = n > 0 && (off || n > 1 || h0.n > 1 || (h0.t1 > 0 && Date.now() - h0.t1 > OB_SLOW));
+    el.hidden = !slow;
+    if (slow) el.innerHTML = '<span class="spin"></span><span>' + (off ? 'Hors connexion · ' : '') + plural(n, 'modification en attente', 'modifications en attente') + '</span>';
+    if (n && !slow) OB.pt = setTimeout(obPill, OB_SLOW + 250);
+  }
+  function obRetry(r) {
+    var f = null;
+    OB.fail = OB.fail.filter(function (x) { if (x.r === r) { f = x; return false; } return true; });
+    if (!f) return;
+    var it = { r: reqId(), a: f.a, p: f.p, lbl: f.lbl, at: Date.now(), n: 0, t1: 0, wk: f.wk || [], tk: f.tk || 0 };
+    OB.q.push(it);
+    obTouch(it); obSave(); obPill();
+    toast('Nouvel essai : ' + f.lbl);
+    render(); obNext();
+  }
+  function obDrop(r) { OB.fail = OB.fail.filter(function (x) { return x.r !== r; }); obSave(); render(); }
+  function failCard(f) {
+    return '<div class="pcard fail" style="--c:#b42318"><div class="pc-h"><i class="dot"></i><div><b>' + esc(f.lbl) + '</b>' +
+      '<span class="mut">' + esc(f.e) + ' · ' + esc(fDT(f.ft || nowP())) + '</span></div></div>' +
+      '<div class="pc-a"><button class="btn sm primary" data-act="ob-retry" data-r="' + esc(f.r) + '">' + ic('sync') + ' Réessayer</button>' +
+      '<button class="btn sm ghost" data-act="ob-drop" data-r="' + esc(f.r) + '">Abandonner</button></div></div>';
+  }
+  // Les modifications envoyées derrière (créneaux, tâches)
+  function obEvAdd(body, msg) {
+    var te = tmpEvent(body);
+    localAdd(te);
+    queue({ a: 'addEvent', p: body, lbl: 'Ajout : ' + evWhat(te), wk: evWeeks(te),
+      undo: function () { localRemove(te.c, te.i); }, done: function (r) { localRemove(te.c, te.i); localAdd(r && r.event); } });
+    toast(msg); render();
+  }
+  function obEvEdit(e, p) {
+    var n = evEdited(e, p);
+    localRemove(e.c, e.i); localAdd(n);
+    queue({ a: 'updateEvent', p: p, lbl: 'Modification : ' + evWhat(n), wk: evWeeks(e).concat(evWeeks(n)),
+      undo: function () { localRemove(e.c, e.i); delete e.pend; localAdd(e); }, done: function (r) { evDone(e, r); } });
+    toast('Modifié'); render();
+  }
+  function obEvMove(e, s, dur, p, msg) {
+    var n = localMove(e, s, dur, true);
+    queue({ a: 'moveEvent', p: p, lbl: 'Déplacement : ' + evWhat(n), wk: evWeeks(e).concat(evWeeks(n)),
+      undo: function () { localRemove(e.c, e.i); delete e.pend; localAdd(e); }, done: function (r) { evDone(e, r); } });
+    toast(msg); render();
+  }
+  // Réponse : la version de Google remplace celle affichée (sauf si une autre modification du même créneau attend encore).
+  function evDone(e, r) {
+    if (obHasEv(e.c, e.i)) return;
+    if (r && r.event && r.event.i) { localRemove(e.c, e.i); localAdd(r.event); } else unpend(e.c, e.i);
+  }
+  function obEvDel(e, p, msg, head) {
+    closeSheet();
+    localRemove(e.c, e.i);
+    queue({ a: 'deleteEvent', p: p, lbl: head + evWhat(e), wk: evWeeks(e), undo: function () { delete e.pend; localAdd(e); } });
+    toast(msg); render();
+  }
+  function obTaskAdd(title, d, notes) {
+    var tk = { i: tmpId(), t: title, d: d || '', n: notes || '', pend: 1 };
+    closeSheet();
+    if (tk.d && S.tab === 'agenda') S.date = tk.d;
+    taskAddLocal(tk);
+    queue({ a: 'addTask', p: { title: title, date: tk.d, notes: notes || '' }, lbl: 'Ajout de la tâche « ' + title + ' »' + (tk.d ? ' · ' + fD(tk.d) : ''), wk: tk.d ? [weekKey(tk.d)] : [], tk: 1,
+      undo: function () { dropTaskLocal(tk.i, true); }, done: function (r) { dropTaskLocal(tk.i, true); taskAddLocal(r && r.task); } });
+    toast('Tâche ajoutée'); render(); prefetch();
+  }
+  function obTaskUpdate(id, up, lbl) {
+    var o = taskById(id), ch = {};
+    if (up.title !== undefined) ch.t = up.title;
+    if (up.notes !== undefined) ch.n = up.notes;
+    if (up.date !== undefined) ch.d = up.date;
+    if (up.done !== undefined) ch.done = up.done;
+    var und = taskChange(id, ch);
+    queue({ a: 'updateTask', p: up, lbl: lbl, wk: [o && o.d, ch.d].filter(Boolean).map(weekKey), tk: 1, undo: und,
+      done: function () { if (!obHasTask(id)) taskUnpend(id); } });
+  }
+  function obTaskMove(id, d) {
+    var o = taskById(id);
+    obTaskUpdate(id, { i: id, date: d }, 'Report de la tâche « ' + (o ? o.t : '') + ' » au ' + fD(d));
+    toast('Tâche reportée au ' + fD(d)); render();
+  }
+  function obTaskDel(id) {
+    if (/^tmp/.test(id)) { toast(OB_WAIT); return; }
+    var o = taskById(id);
+    closeSheet();
+    dropTaskLocal(id);
+    queue({ a: 'deleteTask', p: { i: id }, lbl: 'Suppression de la tâche « ' + (o ? o.t : '') + ' »', wk: o && o.d ? [weekKey(o.d)] : [], tk: 1,
+      undo: function () { if (o) { delete o.pend; taskAddLocal(o); } } });
+    toast('Tâche supprimée'); render();
   }
   function refresh(opts) {
     opts = opts || {};
-    var mon = weekKey(S.date);
+    var mon = weekKey(S.date), g0 = S.gen;
     Object.keys(S.weeks).forEach(function (k) { S.weeks[k].stale = true; });
     S.coachData = {};
     if (S.list) S.list.stale = true;
-    if (opts.conflicts || S.tab === 'todo') S.conflicts = null;
+    if (opts.keep) S.confStale = true; // v1.9.3 : après un envoi, À traiter reste affiché et se relit
+    else if (opts.conflicts || S.tab === 'todo') S.conflicts = null;
     return bootCall().then(function (b) {
       var week = applyBoot(b);
-      if (week) setWeek(week);
+      if (week) setWeek(week, g0);
       S.lastFetch = Date.now();
       render();
       if (S.tab === 'coach' && S.coachId) loadCoach(S.coachId);
@@ -1385,9 +1673,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   // v1.9.2 : de 2 semaines avant à 5 semaines après celle affichée, ce qui manque (ou a changé) est lu, une lecture par suite de semaines ;
   // au bout de cette fenêtre, on lit 4 semaines d'avance d'un coup (en avançant semaine par semaine, une lecture toutes les 4 semaines).
   function prefetch() {
-    var mon = weekKey(S.date), lo = addDays(mon, -14), hi = addDays(mon, 42), runs = [], cur = null;
+    var mon = weekKey(S.date), lo = addDays(mon, -14), hi = addDays(mon, 42), runs = [], cur = null, pw = obWeeks();
     for (var m = lo; m < hi; m = addDays(m, 7)) {
-      var w = S.weeks[m], need = (!w || w.stale) && !S.loading[m];
+      var w = S.weeks[m], need = (!w || (w.stale && !pw[m])) && !S.loading[m];
       if (need) { if (!cur) runs.push(cur = [m, addDays(m, 7)]); else cur[1] = addDays(m, 7); } else cur = null;
     }
     runs.forEach(function (r) {
@@ -1447,7 +1735,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<nav id="nav" class="nav"></nav>' +
       '<button id="fab" class="fab" data-act="add" aria-label="Ajouter">' + ic('plus') + '</button>' +
       '<div id="sheet" class="sheet-wrap" hidden></div>' +
-      '<div id="toast" class="toast" role="status" aria-live="polite"></div>';
+      '<div id="toast" class="toast" role="status" aria-live="polite"></div>' +
+      '<div id="ob" class="ob" hidden></div>';
     if (DEMO) document.body.classList.add('demo');
   }
 
@@ -1517,7 +1806,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var nav = $('#nav');
     if (S.role !== 'admin') { nav.innerHTML = ''; nav.hidden = true; return; }
     nav.hidden = false;
-    var todo = ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length : (S.boot.conflictsN || 0));
+    var todo = OB.fail.length + ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length : (S.boot.conflictsN || 0));
     var items = [['agenda', 'cal', 'Agenda'], ['list', 'rows', 'Liste'], ['coach', 'users', 'Coachés'], ['todo', 'inbox', 'À traiter'], ['more', 'more', 'Plus']];
     nav.innerHTML = items.map(function (x) {
       return '<button data-act="tab" data-t="' + x[0] + '" class="' + (S.tab === x[0] ? 'on' : '') + '">' + ic(x[1]) +
@@ -1572,7 +1861,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       loadWeek(S.date).then(function () { if (weekKey(S.date) === mon) render(); }).catch(function (e) { toast(e.message, 'err'); });
       return '<div class="empty big">Lecture de ton agenda…</div>';
     }
-    if (w.stale && !S.loading[mon]) loadWeek(S.date, true).then(function () { if (weekKey(S.date) === mon) render(); }).catch(function () { });
+    if (w.stale && !S.loading[mon] && !obWeeks()[mon]) loadWeek(S.date, true).then(function () { if (weekKey(S.date) === mon) render(); }).catch(function () { });
     var days = [];
     if (S.view === 'day') days = [S.date];
     else for (var i = 0; i < 7; i++) days.push(addDays(mon, i));
@@ -1612,12 +1901,12 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       var list = '';
       it.allday.forEach(function (e) {
         if (e.k === 'off' || (it.off && e.t === it.off)) return;
-        list += '<button class="it ad' + (e.pv ? ' pv' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '"><span class="it-t">Journée</span><span class="it-b"><span class="it-n">' + esc(e.t) + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(evLabel(e)) + '</span></span></button>';
+        list += '<button class="it ad' + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '"><span class="it-t">Journée</span><span class="it-b"><span class="it-n">' + esc(e.t) + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(evLabel(e)) + '</span></span></button>';
       });
       it.tasks.forEach(function (k) { list += taskRow(k); });
       it.timed.forEach(function (e) {
         var conf = S.role === 'admin' && conflictsOf(e).length, offF = S.role === 'admin' && offFlag(e, it);
-        list += '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.e < nowP() ? ' done' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
+        list += '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + (e.e < nowP() ? ' done' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>' +
           '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + (e.pv ? ic('inbox', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined && S.role === 'admin' ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(itemSub(e)) + '</span></span>' +
           (conf ? '<span class="flag" title="Chevauchement">' + ic('warn') + '</span>' : '') +
@@ -1631,7 +1920,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   function taskRow(k, pre) {
     var inner = (pre || '') + (k.rid ? ic('rep', 'mini') + ' ' : '') + esc(k.t);
-    return '<div class="task' + (k.done ? ' done' : '') + '"><button class="ck" data-act="task-toggle" data-i="' + esc(k.i) + '" aria-label="' + (k.done ? 'Décocher' : 'Cocher') + '">' + (k.done ? ic('check') : '') + '</button>' +
+    return '<div class="task' + (k.done ? ' done' : '') + (k.pend ? ' pend' : '') + '"><button class="ck" data-act="task-toggle" data-i="' + esc(k.i) + '" aria-label="' + (k.done ? 'Décocher' : 'Cocher') + '">' + (k.done ? ic('check') : '') + '</button>' +
       (S.role === 'admin' ? '<button class="task-t" data-act="task-open" data-i="' + esc(k.i) + '" title="Modifier">' + inner + '</button>' : '<span class="task-t">' + inner + '</span>') +
       (S.role === 'admin' && !k.rid ? '<button class="ib xs" data-act="task-del" data-i="' + esc(k.i) + '" aria-label="Supprimer la tâche">' + ic('x') + '</button>' : '') + '</div>';
   }
@@ -1886,7 +2175,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       ad = '<div class="tl-ad" style="' + cols + '"><div class="tl-gut">jour</div>' + all.map(function (it) {
         var x = '';
         if (it.off) x += '<div class="chip off">' + ic('sun') + esc(it.off) + '</div>';
-        it.allday.forEach(function (e) { if (e.k === 'off' || (it.off && e.t === it.off)) return; x += '<button class="chip' + (e.pv ? ' pv' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' + (e.pv ? ic('inbox', 'mini') + ' ' : '') + esc(e.t) + '</button>'; });
+        it.allday.forEach(function (e) { if (e.k === 'off' || (it.off && e.t === it.off)) return; x += '<button class="chip' + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' + (e.pv ? ic('inbox', 'mini') + ' ' : '') + esc(e.t) + '</button>'; });
         it.tasks.forEach(function (k) { x += taskRow(k); });
         return '<div class="tl-adc">' + x + '</div>';
       }).join('') + '</div>';
@@ -1913,7 +2202,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       evs.forEach(function (x) {
         var e = x.e, top = (x.sm - h0 * 60) * hpx / 60, ht = Math.max((x.em - x.sm) * hpx / 60 - 2, 20);
         var conf = S.role === 'admin' && conflictsOf(e).length, offF = S.role === 'admin' && offFlag(e, all[i]);
-        col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
+        col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
           'style="top:' + top + 'px;height:' + ht + 'px;left:calc(' + (x.col / x.n * 100) + '% + 1px);width:calc(' + (100 / x.n) + '% - 3px);--c:' + esc(evColor(e)) + '">' +
           '<span class="tl-et">' + e.s.slice(11) + (e.pv ? ' ' + ic('inbox', 'mini') + ' à valider' : '') + (conf ? ' ' + ic('warn', 'mini') : '') + (offF ? ' ' + ic('sun', 'mini') : '') + (e.k === 'session' ? ' ' + ic('rep', 'mini') : '') +
           (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + (S.role === 'admin' && e.al !== undefined ? ' ' + ic('bell', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
@@ -2030,6 +2319,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var col = evColor(e), h = '';
     var when = e.ad ? (e.ed === addDays(e.sd, 1) ? cap(fDL(e.sd)) + ' · journée' : 'Du ' + fD(e.sd) + ' au ' + fD(addDays(e.ed, -1))) :
       cap(fDL(e.s.slice(0, 10))) + ' · ' + e.s.slice(11) + '–' + e.e.slice(11) + ' <span class="mut">(' + fDur(minsBetween(e.s, e.e)) + ')</span>';
+    if (e.c === '_tmp') { // v1.9.3 : pas encore créé dans Google
+      openSheet(sheetHead(esc(e.t), when) + '<div class="note">' + ic('sync') + '<div><b>En cours d\'enregistrement</b><br><span class="mut small">Tu pourras le modifier dans quelques secondes.</span></div></div>');
+      return;
+    }
     h += '<div class="ev-head" style="--c:' + esc(col) + '"><span class="bar"></span><div><h2>' + esc(e.t) + '</h2><p>' + when + '</p>' +
       '<p class="mut">' + esc(evLabel(e)) + (e.k === 'session' ? ' · séance fixe' : '') + (e.rec ? ' · récurrent Google' : '') + '</p></div>' +
       '<button class="ib" data-act="sheet-close" aria-label="Fermer">' + ic('x') + '</button></div>';
@@ -2671,8 +2964,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       label = function (r) { return 'Tâche récurrente : ' + r.rule.resume; };
       S.rules = null;
     } else if (t === 'tache') {
-      p = call('addTask', { title: D.title, date: D.date || '', notes: D.notes });
-      label = 'Tâche ajoutée';
+      // v1.9.3 : affichée tout de suite, envoyée derrière
+      obTaskAdd(D.title, D.date || '', D.notes || '');
+      return;
     } else {
       var title = D.title;
       if (t === 'coaching' && c) title = D.title ? coachTitle(c) + ' · ' + D.title : '';
@@ -2687,8 +2981,16 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (D.al !== null && D.al !== undefined && !D.allDay && !D.repeat) body.al = D.al;
       if (D.color) body.color = D.color;
       if (D.repeat && !D.allDay) body.repeat = { wds: D.rWds || [wd(D.date)], every: D.rEvery, count: D.rEnd === 'count' ? +D.rCount : 0, until: D.rEnd === 'until' ? D.rUntil : '' };
+      if (!body.repeat) { // v1.9.3 : affiché tout de suite, remplacé par celui de Google à la réponse
+        var amsg = 'Ajouté : ' + (title || (c ? coachTitle(c) : t)) + (D.allDay ? '' : ', ' + fD(D.date) + ' ' + D.time);
+        closeSheet();
+        if (S.tab === 'agenda') S.date = body.date;
+        obEvAdd(body, amsg);
+        prefetch();
+        return;
+      }
       p = call('addEvent', body);
-      label = body.repeat ? 'Séances fixes créées' : 'Ajouté : ' + (title || (c ? coachTitle(c) : t)) + (D.allDay ? '' : ', ' + fD(D.date) + ' ' + D.time);
+      label = 'Séances fixes créées';
     }
     var target = D.date;
     act(btn, p, label, function (r) {
@@ -2944,7 +3246,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.listLoading === key) return;
     var fw = listFromWeeks(from, to);
     if (fw) { S.listLoading = null; S.list = { key: key, from: from, to: to, events: fw.events, tasks: fw.tasks, off: fw.off }; return; }
+    if (S.list && S.list.key === key && OB.q.length) return; // v1.9.3 : relue une fois tout envoyé
     S.listLoading = key;
+    var g0 = S.gen;
     var parts = [];
     for (var a = from; a < to; a = addDays(a, 56)) parts.push([a, addDays(a, 56) < to ? addDays(a, 56) : to]);
     Promise.all(parts.map(function (c) { return call('range', { from: c[0], to: c[1] }); })).then(function (rs) {
@@ -2955,6 +3259,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         (r.tasks || []).forEach(function (t) { if (!seen['t' + t.i]) { seen['t' + t.i] = 1; tk.push(t); } });
         Object.keys(r.off || {}).forEach(function (d) { off[d] = r.off[d]; });
       });
+      if (S.list && S.list.key === key && (OB.q.length || S.gen > g0)) return; // v1.9.3 : modifiée entre-temps
       S.list = { key: key, from: from, to: to, events: ev, tasks: tk, off: off };
       if (S.tab === 'list') render();
     }).catch(function (e) { if (S.listLoading === key) S.listLoading = null; toast(e.message, 'err'); });
@@ -3065,7 +3370,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         var sub = [ci.label];
         if (e.l && !(/human project/i.test(e.l) && /human/i.test(ci.label))) sub.push(e.l);
         if (S.role === 'admin' && mgShort(e)) sub.push(mgShort(e));
-        return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
+        return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           (x.ad ? '<span class="it-t">Journée</span>' : '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>') +
           '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + (e.pv ? ic('inbox', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(sub.join(' · ')) + '</span></span>' +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
@@ -3161,8 +3466,12 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function loadConflicts() {
     if (S.loadingConf) return;
     S.loadingConf = true;
+    var g0 = S.gen;
     call('conflicts', {}).then(function (r) {
-      S.loadingConf = false; S.confStale = false; useConflicts(r);
+      S.loadingConf = false;
+      // v1.9.3 : lu pendant un envoi (ou avant une modification) : on garde l'affichage, relu une fois tout envoyé
+      if (S.conflicts && (OB.q.length || S.gen > g0)) { S.confStale = true; if (!OB.q.length && S.tab === 'todo') loadConflicts(); return; }
+      S.confStale = false; useConflicts(r);
       if (!DEMO && S.role === 'admin') lsSet('mp_conf', r);
       todoCount();
       if (S.tab === 'todo') render(); else renderNav();
@@ -3175,11 +3484,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   function renderTodo() {
     var pend = S.boot.pending || [], h = '<div class="pad">';
+    if (OB.fail.length) h += '<section class="card" id="todo-fail"><header><h3>' + ic('warn') + ' Pas enregistré</h3><span class="mut">' + OB.fail.length + '</span></header>' +
+      '<p class="mut small">Google n\'a pas pris ces modifications : ton planning est resté comme avant. Réessaie, ou abandonne-les.</p>' + OB.fail.map(failCard).join('') + '</section>';
     var adds = S.adds || []; // v1.9 : ajouts d'un lien « peut ajouter », à valider
     if (adds.length) h += '<section class="card" id="todo-adds"><header><h3>' + ic('users') + ' Ajouts à valider</h3><span class="mut">' + adds.length + '</span></header>' + adds.map(addCard).join('') + '</section>';
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
-    if (!S.conflicts || S.confStale) loadConflicts();
+    if (!S.conflicts || (S.confStale && !OB.q.length)) loadConflicts();
     var offs = S.offs || [], notes = S.notes || [], tks = S.tasksOff || [], late = S.late || [];
     // v1.7 : tâches dont la date est passée et pas faites, pour ne rien oublier
     h += '</section><section class="card" id="todo-late"><header><h3>' + ic('list') + ' Tâches en retard</h3>' + (S.conflicts ? '<span class="mut">' + late.length + '</span>' : '') + '</header>';
@@ -3352,8 +3663,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   // v1.9.2 : la dernière réponse gagne (une lecture partie avant une modification ne la remplace pas) ; gardée sur l'appareil.
   function loadTasks() {
-    var id = S.tasksReq = (S.tasksReq || 0) + 1;
-    call('tasks', {}).then(function (r) { if (id !== S.tasksReq) return; S.tasks = r.tasks; if (!DEMO && S.role === 'admin') lsSet('mp_tasks', r.tasks); render(); })
+    var id = S.tasksReq = (S.tasksReq || 0) + 1, g0 = S.gen;
+    call('tasks', {}).then(function (r) {
+      if (id !== S.tasksReq) return;
+      if (!DEMO && S.role === 'admin') lsSet('mp_tasks', r.tasks);
+      if (S.tasks && (obTasks() || S.tgen > g0)) return; // v1.9.3 : une tâche modifiée entre-temps reste comme affichée (relue après l'envoi)
+      S.tasks = r.tasks; render();
+    })
       .catch(function (e) { if (id !== S.tasksReq) return; if (!S.tasks) S.tasks = []; toast(e.message, 'err'); render(); });
   }
   function renderTasks() {
@@ -3720,13 +4036,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
 
   // ------------------------------------------------------------------ toasts
   var toastTimer = null;
-  function toast(msg, kind) {
+  function toast(msg, kind, see) {
     var t = $('#toast');
     if (!t) return;
-    t.className = 'toast on' + (kind === 'err' ? ' err' : '');
+    t.className = 'toast on' + (kind === 'err' ? ' err' : '') + (see ? ' act' : '');
     t.textContent = msg;
+    if (see) { var b = document.createElement('button'); b.className = 'tact'; b.setAttribute('data-act', 'ob-see'); b.textContent = see; t.appendChild(b); } // v1.9.3 : « Voir » → À traiter
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = 'toast'; }, kind === 'err' ? 6000 : 3200);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, see ? 10000 : kind === 'err' ? 6000 : 3200);
   }
 
   // ------------------------------------------------------------------ actions
@@ -3771,14 +4088,17 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'sadd-del': e = evAt(el); if (e) act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Ajout retiré', function () { closeSheet(); refresh(); }).catch(function () { }); break;
       case 'share-add': act(el, call('updateShare', { id: el.getAttribute('data-id'), add: el.getAttribute('data-v') === '1' }),
         el.getAttribute('data-v') === '1' ? 'Ce lien peut maintenant ajouter des événements' : 'Ce lien ne peut plus ajouter', function () { S.shares = null; render(); }).catch(function () { }); break;
-      case 'del-yes': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Supprimé', function () { closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
+      case 'del-yes': e = evAt(el); if (e) obEvDel(e, { c: e.c, i: e.i }, 'Supprimé', 'Suppression : '); break;
       case 'del-off': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i }), 'Congés supprimés', function () { closeSheet(); S.offList = null; S.conflicts = null; refresh(); }).catch(function () { }); break;
-      case 'pending-one': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i, mode: 'pending' }), 'Dans « À traiter »', function () { closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
-      case 'cancel': e = evAt(el); act(el, call('deleteEvent', { c: e.c, i: e.i, mode: el.getAttribute('data-mode') }),
-        { pending: 'Séance à rattraper : voir « À traiter »', due: 'Séance annulée (due)', skip: 'Séance annulée' }[el.getAttribute('data-mode')], function () { closeSheet(); localRemove(e.c, e.i); render(); refresh(); }).catch(function () { }); break;
-      case 'nudge': { e = evAt(el); var ns = addMinL(e.s, +el.getAttribute('data-min')); act(el, call('moveEvent', { c: e.c, i: e.i, s: ns, scope: 'one' }), 'Séance décalée à ' + ns.slice(11), function () { closeSheet(); localMove(e, ns, minsBetween(e.s, e.e)); render(); refresh(); }).catch(function () { }); break; }
-      case 'dup': e = evAt(el); act(el, call('addEvent', { type: e.ty || (e.k === 'coaching' ? 'coaching' : defaultEventType()), coacheeId: e.cid || '', title: e.t, date: addDays(e.s.slice(0, 10), 7), time: e.s.slice(11), dur: minsBetween(e.s, e.e), location: e.l || '', notes: e.n || '', color: e.ccl ? e.cl : undefined, marge: e.mgx, margeAv: e.mgbx, google: e.c !== 'app' }),
-        'Dupliqué le ' + fD(addDays(e.s.slice(0, 10), 7)), function (r) { closeSheet(); localAdd(r && r.event); render(); refresh(); }).catch(function () { }); break;
+      case 'pending-one': e = evAt(el); if (e) obEvDel(e, { c: e.c, i: e.i, mode: 'pending' }, 'Dans « À traiter »', 'À rattraper : '); break;
+      case 'cancel': e = evAt(el); if (e) obEvDel(e, { c: e.c, i: e.i, mode: el.getAttribute('data-mode') },
+        { pending: 'Séance à rattraper : voir « À traiter »', due: 'Séance annulée (due)', skip: 'Séance annulée' }[el.getAttribute('data-mode')], 'Annulation : '); break;
+      case 'nudge': { e = evAt(el); if (!e) break; var ns = addMinL(e.s, +el.getAttribute('data-min')); closeSheet(); obEvMove(e, ns, minsBetween(e.s, e.e), { c: e.c, i: e.i, s: ns, scope: 'one' }, 'Séance décalée à ' + ns.slice(11)); break; }
+      case 'dup': e = evAt(el); if (!e) break; closeSheet(); obEvAdd({ type: e.ty || (e.k === 'coaching' ? 'coaching' : defaultEventType()), coacheeId: e.cid || '', title: e.t, date: addDays(e.s.slice(0, 10), 7), time: e.s.slice(11), dur: minsBetween(e.s, e.e), location: e.l || '', notes: e.n || '', color: e.ccl ? e.cl : undefined, marge: e.mgx, margeAv: e.mgbx, google: e.c !== 'app' },
+        'Dupliqué le ' + fD(addDays(e.s.slice(0, 10), 7))); break;
+      case 'ob-retry': obRetry(el.getAttribute('data-r')); break;
+      case 'ob-drop': obDrop(el.getAttribute('data-r')); break;
+      case 'ob-see': $('#toast').className = 'toast'; closeSheet(); S.tab = 'todo'; S.more = null; S.coachId = null; render(); window.scrollTo(0, 0); break;
       case 'ev-cal': {
         e = evAt(el);
         var g1 = el.getAttribute('data-g') === '1';
@@ -3943,9 +4263,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'note-go': S.tab = 'agenda'; S.date = el.getAttribute('data-d'); S.view = 'day'; saveUi(); render(); window.scrollTo(0, 0); break;
       case 'task-move': {
         var tmi = el.getAttribute('data-i'), tmd = el.getAttribute('data-d');
-        act(el, call('updateTask', { i: tmi, date: tmd }), 'Tâche reportée au ' + fD(tmd), function () {
-          closeSheet(); dropTaskOff(tmi); S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh();
-        }).catch(function () { });
+        closeSheet(); obTaskMove(tmi, tmd);
         break;
       }
       case 'prep-tog': {
@@ -3969,9 +4287,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       }
       case 'late-done': {
         var ldi = el.getAttribute('data-i');
-        act(el, call('updateTask', { i: ldi, done: true }), 'Tâche faite', function () {
-          dropTaskOff(ldi); S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render();
-        }).catch(function () { });
+        var ldo = taskById(ldi);
+        obTaskUpdate(ldi, { i: ldi, done: true }, 'Tâche faite : « ' + (ldo ? ldo.t : '') + ' »');
+        toast('Tâche faite'); render();
         break;
       }
       case 'late-open': {
@@ -4030,9 +4348,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         break;
       }
       case 'sync-now': act(el, call('syncNow', {}), 'Synchronisé', function () { S.conflicts = null; refresh(); }).catch(function () { }); break;
-      case 'logout': lsDel('mp_cfg'); lsDel('mp_boot'); (lsGet('mp_wk') || []).forEach(function (k) { lsDel('mp_w_' + k); }); lsDel('mp_wk'); lsDel('mp_conf'); lsDel('mp_tasks'); lsDel('mp_rules'); location.hash = ''; location.reload(); break;
+      case 'logout': lsDel('mp_cfg'); lsDel('mp_boot'); (lsGet('mp_wk') || []).forEach(function (k) { lsDel('mp_w_' + k); }); lsDel('mp_wk'); lsDel('mp_conf'); lsDel('mp_tasks'); lsDel('mp_rules'); lsDel('mp_out'); lsDel('mp_fail'); location.hash = ''; location.reload(); break;
       case 'task-toggle': toggleTask(el); break;
-      case 'task-open': { var to = taskById(el.getAttribute('data-i')); if (to) openTask(to); break; }
+      case 'task-open': { var to = taskById(el.getAttribute('data-i')); if (to && /^tmp/.test(to.i)) toast(OB_WAIT); else if (to) openTask(to); break; }
       case 'tf-date': { var tfd = el.closest('form').date; tfd.value = el.getAttribute('data-v'); renderTfRep(); break; }
       case 'tf-wd': { var F2 = S.tf, ds2 = $('form[data-form=taskedit]').date.value || today(), l2 = (F2.wds || [wd(ds2)]).slice(), w2 = +el.getAttribute('data-v'), j2 = l2.indexOf(w2); if (j2 >= 0) { if (l2.length > 1) l2.splice(j2, 1); } else l2.push(w2); F2.wds = l2.sort(); renderTfRep(); break; }
       case 'rf-wd': { var R2 = S.rf, l3 = (R2.wds.length ? R2.wds : [wd(today())]).slice(), w3 = +el.getAttribute('data-v'), j3 = l3.indexOf(w3); if (j3 >= 0) { if (l3.length > 1) l3.splice(j3, 1); } else l3.push(w3); R2.wds = l3.sort(); renderRfRep(); break; }
@@ -4054,13 +4372,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'task-del-open': {
         var dt = taskById(el.getAttribute('data-i'));
         if (!dt) break;
-        if (!dt.rid) { act(el, call('deleteTask', { i: dt.i }), 'Tâche supprimée', function () { closeSheet(); if (S.tasks) S.tasks = S.tasks.filter(function (k) { return k.i !== dt.i; }); dropTaskLocal(dt.i); render(); }).catch(function () { }); break; }
+        if (!dt.rid) { obTaskDel(dt.i); break; }
         openSheet(sheetHead('Supprimer la tâche', esc(dt.t) + ' · ' + esc(dt.rs || '')) + '<div class="opts">' +
           '<button class="opt" data-act="task-del" data-i="' + esc(dt.i) + '">' + ic('x') + '<span><b>Seulement cette tâche</b><small>La répétition continue.</small></span></button>' +
           '<button class="opt" data-act="rule-stop" data-rid="' + esc(dt.rid) + '" data-from="' + esc(dt.rd || dt.d || today()) + '">' + ic('stop') + '<span><b>Celle-ci et les suivantes</b><small>La répétition s\'arrête ; les tâches déjà faites restent.</small></span></button></div>');
         break;
       }
-      case 'task-del': { var ti = el.getAttribute('data-i'); act(el, call('deleteTask', { i: ti }), 'Tâche supprimée', function () { closeSheet(); if (S.tasks) S.tasks = S.tasks.filter(function (k) { return k.i !== ti; }); dropTaskLocal(ti); render(); }).catch(function () { }); break; }
+      case 'task-del': obTaskDel(el.getAttribute('data-i')); break;
       case 'off-del': act(el, call('deleteEvent', { c: el.getAttribute('data-c'), i: el.getAttribute('data-i') }), 'Congés supprimés', function () { S.offList = null; S.conflicts = null; refresh(); }).catch(function () { }); break;
       case 'share-copy': copyText(shareLink(el.getAttribute('data-key'))); break;
       case 'share-revoke': act(el, call('revokeShare', { id: el.getAttribute('data-id') }), 'Lien coupé', function () { S.shares = null; render(); }).catch(function () { }); break;
@@ -4081,17 +4399,19 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     openSheet(sheetHead(title || 'Copier le lien', '') + '<textarea class="copybox" readonly rows="' + rows + '">' + esc(t) + '</textarea><p class="mut small">Sélectionne le texte et copie-le.</p>');
     var ta = $('.copybox'); if (ta) { ta.focus(); ta.select(); }
   }
+  // v1.9.3 : cochée tout de suite partout, envoyée derrière (dans l'ordre avec les autres modifications)
   function toggleTask(el) {
     var id = el.getAttribute('data-i'), row = el.closest('.task'), done = !row.classList.contains('done');
+    if (/^tmp/.test(id)) { toast(OB_WAIT); return; }
+    var o = taskById(id) || { t: '' };
     row.classList.toggle('done', done);
     el.innerHTML = done ? ic('check') : '';
-    call('updateTask', { i: id, done: done }).then(function () {
-      [S.tasks || [], (S.list && S.list.tasks) || []].concat(Object.keys(S.weeks).map(function (k) { return S.weeks[k].tasks || []; })).forEach(function (list) {
-        list.forEach(function (k) { if (k.i === id) k.done = done; });
-      });
-      // v1.7.1 : « À traiter » reste juste (cochée : elle quitte « en retard » ; décochée : relue à la prochaine visite)
-      if (done) { dropTaskOff(id); renderNav(); } else S.conflicts = null;
-    }).catch(function (e) { row.classList.toggle('done', !done); toast(e.message, 'err'); });
+    var setDone = function (v) { taskLists().forEach(function (list) { list.forEach(function (k) { if (k && k.i === id) k.done = v; }); }); };
+    setDone(done);
+    // v1.7.1 : « À traiter » reste juste (cochée : elle quitte « en retard » ; décochée : relue)
+    if (done) { dropTaskOff(id); renderNav(); }
+    queue({ a: 'updateTask', p: { i: id, done: done }, lbl: (done ? 'Tâche cochée : « ' : 'Tâche décochée : « ') + o.t + ' »', wk: o.d ? [weekKey(o.d)] : [], tk: 1,
+      undo: function () { setDone(!done); } });
   }
   // v1.9.1 : réponse d'une modification de répétition → toutes les semaines déjà chargées, la liste et les tâches suivent tout de suite
   // (les tâches retirées disparaissent, celles déplacées ou créées sont à leur nouvelle date) ; la relecture suit en arrière-plan.
@@ -4129,10 +4449,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function ruleWarn(r) {
     if (r && r.failed) toast(r.failed + (r.failed > 1 ? ' tâches n\'ont' : ' tâche n\'a') + ' pas pu être modifiée' + (r.failed > 1 ? 's' : '') + ' par Google Tasks : enregistre la répétition à nouveau pour réessayer.', 'err');
   }
-  function dropTaskLocal(id) {
+  function dropTaskLocal(id, keepOff) {
     Object.keys(S.weeks).forEach(function (k) { if (S.weeks[k].tasks) S.weeks[k].tasks = S.weeks[k].tasks.filter(function (t) { return t.i !== id; }); });
     if (S.list && S.list.tasks) S.list.tasks = S.list.tasks.filter(function (t) { return t.i !== id; });
-    dropTaskOff(id); // v1.7.1 : la carte d'« À traiter » s'en va aussi, et le compteur suit
+    if (S.tasks) S.tasks = S.tasks.filter(function (t) { return t.i !== id; });
+    if (!keepOff) dropTaskOff(id); // v1.7.1 : la carte d'« À traiter » s'en va aussi, et le compteur suit
   }
 
   // Couleur choisie dans une palette : champ caché + brouillons (ajout, fiche coaché).
@@ -4272,6 +4593,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       e = evByK(f.getAttribute('data-k'));
       var scope = f.scope ? (f.querySelector('input[name=scope]:checked') || {}).value : 'one';
       var newS = f.date.value + 'T' + f.time.value, newD = +f.dur.value;
+      if (scope !== 'following' && !e.pv) { // v1.9.3 : tout de suite, envoyé derrière
+        var mdate = f.date.value, mtime = f.time.value;
+        closeSheet();
+        if (S.tab === 'agenda') S.date = mdate;
+        obEvMove(e, newS, newD, { c: e.c, i: e.i, s: newS, dur: newD, scope: scope }, 'Déplacé au ' + fD(mdate) + ' ' + mtime);
+        prefetch();
+        return;
+      }
       act(btn, call('moveEvent', { c: e.c, i: e.i, s: newS, dur: newD, scope: scope }),
         scope === 'following' ? 'Nouveau créneau fixe enregistré' : (e.pv ? 'Déplacé et validé : ' : 'Déplacé au ') + fD(f.date.value) + ' ' + f.time.value, function () {
           if (e.pv) dropAdd(e.i);
@@ -4290,6 +4619,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (f.color.value !== f.getAttribute('data-c0')) p.color = f.color.value;
       if (f.marge && f.marge.value !== f.getAttribute('data-m0')) p.marge = f.marge.value; // '' = marge par défaut
       if (f.margeAv && f.margeAv.value !== f.getAttribute('data-mb0')) p.margeAv = f.margeAv.value;
+      if (!e.pv) { closeSheet(); obEvEdit(e, p); return; } // v1.9.3 : tout de suite, envoyé derrière
       act(btn, call('updateEvent', p), 'Modifié', function (r) { closeSheet(); localRemove(e.c, e.i); localAdd(r && r.event); render(); refresh(); }).catch(function () { });
     } else if (kind === 'todo') {
       e = evByK(f.getAttribute('data-k'));
@@ -4322,6 +4652,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       // v1.9.1 : avec « toutes les tâches à venir », celle-ci est renommée elle aussi (même si elle est en retard)
       if (title2 !== F.t0) up.title = title2;
       if (notes2 !== F.n0) up.notes = notes2;
+      // v1.9.3 : une modification simple (sans toucher à la répétition) : tout de suite, envoyée derrière
+      if (!moveAll && !(scopeAll && (title2 !== F.t0 || notes2 !== F.n0)) && !(!F.rid && F.rep !== 'none')) {
+        closeSheet();
+        if (Object.keys(up).length > 1) obTaskUpdate(ti2, up, 'Modification de la tâche « ' + title2 + ' »');
+        toast('Tâche enregistrée'); render();
+        return;
+      }
       var chain = Object.keys(up).length > 1 && !moveAll ? call('updateTask', up) : Promise.resolve(null);
       var msg = 'Tâche enregistrée';
       if (moveAll) { chain = call('saveTaskRule', { id: F.rid, title: title2, notes: notes2, move: { task: ti2, to: date2 } }); msg = function (r) { return ruleMsg(r, 'Répétition décalée : '); }; }
@@ -4362,9 +4699,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       }).catch(function () { });
     } else if (kind === 'taskdate') {
       var tdi = f.getAttribute('data-i'), tdd = f.date.value;
-      act(btn, call('updateTask', { i: tdi, date: tdd }), 'Tâche reportée au ' + fD(tdd), function () {
-        closeSheet(); dropTaskOff(tdi); S.tasks = null; Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; }); render(); refresh();
-      }).catch(function () { });
+      closeSheet(); obTaskMove(tdi, tdd);
     } else if (kind === 'coach') saveCoach(f, btn);
     else if (kind === 'pause') {
       act(btn, call('setPause', { coacheeId: f.getAttribute('data-id'), from: f.from.value, to: f.open.checked ? '' : f.to.value }), 'Pause enregistrée', function () { closeSheet(); refresh(); }).catch(function () { });
@@ -4376,7 +4711,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } else if (kind === 'task') {
       var title = f.title.value.trim();
       if (!title) return;
-      act(btn, call('addTask', { title: title, date: f.date.value || '' }), 'Tâche ajoutée', function (r) { S.tasks = (S.tasks || []).concat([r.task]); f.reset(); render(); refresh(); }).catch(function () { });
+      var qd = f.date.value || '';
+      f.reset();
+      obTaskAdd(title, qd, ''); // v1.9.3 : tout de suite, envoyée derrière
     } else if (kind === 'off') {
       act(btn, call('addOff', { from: f.from.value, to: f.to.value, title: f.title.value, google: !!(f.google && f.google.checked) }), offMsg, function () { S.offList = null; S.conflicts = null; refresh(); }).catch(function () { });
     } else if (kind === 'share') {
@@ -4406,7 +4743,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) go(addDays(S.date, (dx < 0 ? 1 : -1) * (S.view === 'day' ? 1 : 7)));
   }, { passive: true });
   window.addEventListener('resize', function () { var w = wide(); if (w !== S.wasWide) { S.wasWide = w; if (S.boot) render(); } });
+  window.addEventListener('online', function () { obPill(); obNext(); });
+  window.addEventListener('offline', function () { obPill(); });
   document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { obPill(); obNext(); } // v1.9.3 : ce qui attendait repart tout de suite
     if (document.visibilityState === 'visible' && S.boot && S.cfg && Date.now() - S.lastFetch > 60000 && $('#sheet').hidden) refresh();
   });
 
@@ -4460,6 +4800,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }
     shell();
     S.wasWide = wide();
+    obLoad();
     var cached = !DEMO ? lsGet('mp_boot') : null;
     if (cached && cached.role === 'admin') {
       S.boot = cached; S.role = 'admin';
@@ -4469,9 +4810,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (cf && cf.conflicts) { useConflicts(cf); S.confStale = true; }
     }
     render();
+    obPill(); obNext(); // v1.9.3 : ce qui n'était pas encore parti repart (même identifiant)
+    var g0 = S.gen;
     bootCall().then(function (b) {
       var week = applyBoot(b);
-      if (week) setWeek(week);
+      if (week) setWeek(week, g0);
       S.lastFetch = Date.now();
       if (S.role === 'share') S.view = wide() ? 'week' : S.view;
       render();
