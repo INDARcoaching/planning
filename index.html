@@ -730,6 +730,34 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
 .tj-kms label { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); font-weight: 500; }
 .tj-kms input { width: 96px; min-height: 40px; text-align: center; }
 
+/* v1.11 : lieux et distances, recherche Google Maps */
+.pt-go { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); color: var(--mut); font-size: 16.5px; text-align: left; }
+.pt-go .ic { flex: none; color: var(--acc); }
+.pt-k { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .mini-list .mini .pt-k { display: flex; flex: none; margin-left: auto; }
+.mini-list .mini > span:first-child { min-width: 0; }
+.pt-in { display: flex; gap: 8px; }
+.pt-in input { flex: 1; min-width: 0; }
+.pt-in .btn { flex: none; min-height: 44px; padding: 0 14px; }
+.pt-l { display: grid; gap: 6px; margin: 10px 0 4px; }
+.pt-r { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; text-align: left; font-size: 15px; }
+.pt-r .ic { flex: none; width: 19px; height: 19px; margin-top: 1px; color: var(--mut); }
+.pt-r small { display: block; margin-top: 2px; font-size: 13px; color: var(--mut); }
+.pt-r.on { border-color: var(--acc); background: var(--acc-soft); }
+.pt-r.on small.h { display: none; }
+.pt-r.on .ic { color: var(--acc); }
+.pt-sheet .w { color: var(--warn); font-weight: 600; }
+.pt-sheet .form { margin-top: 12px; }
+.pt-sheet .link.small { margin-top: 10px; font-size: 14px; }
+#pt-map:empty, #pt-st:empty { display: none; }
+#pt-map .link.small { margin-top: 6px; }
+.pt-map { display: block; width: 100%; height: auto; aspect-ratio: 600 / 260; border-radius: 12px; border: 1px solid var(--line); }
+.pt-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -6px; }
+.pt-h .lbl { margin: 0; }
+.tj-kms label span { min-width: 0; }
+.tj-kms input { flex: none; }
+.tj-kms label small { display: block; font-size: 12.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
@@ -1329,7 +1357,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var h = '<div class="lp">' + (o.label ? '<div class="lbl">' + esc(o.label) + '</div>' : '') + '<div class="chips">';
     if (o.none) h += '<button type="button" class="chip' + (!cur ? ' on' : '') + '" data-act="lp" data-v="">' + esc(o.none) + '</button>';
     list.forEach(function (l) { h += '<button type="button" class="chip' + (cur === l ? ' on' : '') + '" data-act="lp" data-v="' + esc(l) + '">' + ic('pin', 'mini') + esc(l) + '</button>'; });
-    h += '<button type="button" class="chip ghost" data-act="lp-other">Autre…</button></div>' +
+    h += '<button type="button" class="chip ghost" data-act="lp-other">Autre…</button>' + (o.maps && fr() ? '<button type="button" class="chip ghost" data-act="lp-maps">' + ic('search', 'mini') + ' Google Maps</button>' : '') + '</div>' +
       '<input name="' + esc(name) + '"' + (o.f ? ' data-f="' + o.f + '"' : '') + ' class="lp-in" value="' + esc(cur) + '" placeholder="' + esc(o.ph || 'Autre lieu') + '" hidden aria-label="' + esc(o.label || 'Lieu') + '"></div>';
     return h;
   }
@@ -1719,6 +1747,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     S.coachData = {};
     if (S.list) S.list.stale = true;
     if (S.frp) S.frp.stale = true;
+    if (S.pts) S.pts.stale = true;
     if (opts.keep) S.confStale = true; // v1.9.3 : après un envoi, À traiter reste affiché et se relit
     else if (opts.conflicts || S.tab === 'todo') S.conflicts = null;
     return bootCall().then(function (b) {
@@ -1859,7 +1888,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } else if (S.tab === 'list') {
       h = '<div class="hdr-l"><h1>Liste</h1></div><div class="hdr-r"><button class="ib" data-act="list-reload" aria-label="Actualiser">' + ic('sync') + '</button></div>';
     } else if (S.tab === 'more') {
-      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités', alerts: 'Alertes', backups: 'Sauvegardes', frais: 'Frais km et linge' };
+      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités', alerts: 'Alertes', backups: 'Sauvegardes', frais: 'Frais km et linge', lieux: 'Lieux et distances' };
       h = S.more
         ? '<div class="hdr-l"><button class="back" data-act="more-back">' + ic('left') + ' Plus</button><h1 class="sub">' + titles[S.more] + '</h1></div>'
         : '<div class="hdr-l"><h1>Plus</h1></div>';
@@ -2380,6 +2409,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     S.sev = [];
     S.trj = '';
     D = null;
+    if (S.keep) sheetBack(); // v1.11 : le formulaire mis de côté pendant la recherche d'un lieu
   }
   function sheetHead(title, sub) {
     return '<div class="sh-head"><div><h2>' + esc(title) + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><button class="ib" data-act="sheet-close" aria-label="Fermer">' + ic('x') + '</button></div>';
@@ -2609,7 +2639,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         (e.ad ? '<div class="grid2"><label>Du<input type="date" name="date" value="' + e.sd + '"></label><label>Au<input type="date" name="endDate" value="' + addDays(e.ed, -1) + '"></label></div>'
           : '<div class="grid3"><label>Date<input type="date" name="date" value="' + e.s.slice(0, 10) + '"></label><label>Heure<input type="time" name="time" value="' + e.s.slice(11) + '" step="300"></label><label>Durée<select name="dur">' + durOptions(minsBetween(e.s, e.e)) + '</select></label></div>');
     }
-    h += lieuPicker('location', e.l || '', { label: 'Lieu', none: 'Aucun' });
+    h += lieuPicker('location', e.l || '', { label: 'Lieu', none: 'Aucun', maps: !!(e.cid || e.lp || e.lq) });
     if (!e.ad) h += '<div class="grid2"><label>Marge avant<select name="margeAv">' + margeOptions(mb0, dm.b) + '</select></label><label>Marge après<select name="marge">' + margeOptions(mg0, dm.a) + '</select></label></div>';
     h += '<div class="lbl">Couleur</div>' + colorPicker('color', cur, { none: 'Couleur par défaut', noneColor: dflt }) +
       (sess ? '<p class="mut small">Ne change que cette séance. Pour toutes les séances : lieu et marge de chaque créneau dans « Changer le rythme » (fiche du coaché).</p>' : '');
@@ -2935,8 +2965,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       h += '<label>Précision (facultatif)<input data-f="title" value="' + esc(D.title) + '" placeholder="Bilan, test VMA…"></label>';
     }
     var pro = !!fr() && t !== 'coaching' && fr().types.indexOf(t) >= 0; // v1.10 : types de travail (réunion, IPMS, CREPS…)
-    if (t === 'coaching') h += lieuPicker('location', draftLieu(t), { label: fr() ? 'Lieu (sert aux frais km)' : 'Lieu', f: 'location' });
-    else if (pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu (sert aux frais km)', none: 'Aucun', f: 'location' });
+    if (t === 'coaching') h += lieuPicker('location', draftLieu(t), { label: fr() ? 'Lieu (sert aux frais km)' : 'Lieu', f: 'location', maps: 1 });
+    else if (pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu (sert aux frais km)', none: 'Aucun', f: 'location', maps: 1 });
     // dates
     var td = today(), chips = '';
     if (t === 'tache') chips += '<button type="button" class="chip' + (!D.date ? ' on' : '') + '" data-act="d-date" data-v="">Sans date</button>';
@@ -3210,7 +3240,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     h += '<form class="form" data-form="coach">' +
       '<div class="grid2"><label>Prénom *<input name="prenom" value="' + esc(c.prenom) + '" required autocomplete="off"></label><label>Nom<input name="nom" value="' + esc(c.nom) + '" autocomplete="off"></label></div>' +
       '<div class="grid2"><label>Téléphone<input name="tel" type="tel" value="' + esc(c.tel) + '"></label><label>Email<input name="email" type="email" value="' + esc(c.email) + '"></label></div>' +
-      lieuPicker('lieu', c.lieu, { label: 'Lieu habituel des séances', none: 'Aucun', ph: 'Autre lieu (salle, visio…)' }) +
+      lieuPicker('lieu', c.lieu, { label: 'Lieu habituel des séances', none: 'Aucun', ph: 'Autre lieu (salle, visio…)', maps: 1 }) +
       '<label>Durée habituelle<select name="duree">' + durOptions(c.duree || 60, 600) + '</select></label>' +
       '<div class="lbl">Couleur dans l\'agenda</div>' + colorPicker('color', F.color) + (fr() ? '<p class="mut small">En orange, ses séances ne comptent ni dans les km, ni dans les repas.</p>' : '') +
       '<label class="check gtog"><input type="checkbox" name="google"' + (F.google || F.inv0 ? ' checked' : '') + (F.inv0 ? ' disabled' : '') + '><span>Ses séances aussi dans Google Agenda</span>' +
@@ -3738,12 +3768,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.more === 'alerts') return renderAlerts();
     if (S.more === 'backups') return renderBackups();
     if (S.more === 'frais') return renderFrais();
+    if (S.more === 'lieux') return renderLieux();
     var b = S.boot, calLink = 'https://calendar.google.com/calendar/r' + (st().primaryCal ? '?authuser=' + encodeURIComponent(st().primaryCal) : '');
     function item(page, icon, title, sub) { return '<button class="mi" data-act="more-go" data-p="' + page + '">' + ic(icon) + '<span><b>' + title + '</b><small>' + sub + '</small></span>' + ic('right', 'chev') + '</button>'; }
     return '<div class="pad"><div class="menu">' +
       item('tasks', 'list', 'Tâches', 'Tes tâches Google, récurrentes ou non') +
       item('off', 'sun', 'Congés', 'Marque une période : ses séances arrivent dans « À traiter »') +
-      (fr() ? item('frais', 'car', 'Frais km et linge', 'Compteur par véhicule, tableau pour le comptable') : '') +
+      (fr() ? item('frais', 'car', 'Frais km et linge', 'Compteur par véhicule, tableau pour le comptable') + item('lieux', 'pin', 'Lieux et distances', 'Recherche Google Maps, km entre tes lieux') : '') +
       item('dispo', 'clock', 'Disponibilités', 'Semaine type, semaines ajustées, jours off') +
       item('alerts', 'bell', 'Alertes', 'Notifications sur ce téléphone, tâches du jour') +
       item('backups', 'cloud', 'Sauvegardes', 'Chaque nuit dans ton Drive : données et code') +
@@ -4108,7 +4139,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<li>Chaque créneau de travail a un <b>lieu</b>. S\'il manque, il attend dans « À traiter » : un choix vaut pour toutes les séances du coaché, tous les cours du même nom ou un seul créneau.</li>' +
       '<li>Le <b>trajet du jour</b> s\'affiche sous la journée : départ et retour à la maison, lieux dans l\'ordre. Touche-le pour passer en Jumpy, dire que tu es rentré entre deux ou qu\'il n\'y a pas eu de trajet.</li>' +
       '<li>Chaque nuit, les jours passés sont écrits dans ton <b>fichier de l\'année</b>, où se calculent km, linge et repas. Une ligne que tu y corriges à la main n\'est plus modifiée.</li>' +
-      '<li>Plus › Frais km et linge : <b>compteur de chaque véhicule</b> (mois et depuis le 1er janvier), distances, points de chute.</li>' +
+      '<li>Plus › Frais km et linge : <b>compteur de chaque véhicule</b> (mois et depuis le 1er janvier).</li>' +
+      '<li>Plus › Lieux et distances : cherche un nom ou une adresse sur <b>Google Maps</b>, touche le résultat, enregistre. Ses km vers tes autres lieux sont calculés : moyenne des trajets que propose Google Maps. Une distance que tu tapes toi-même n\'est plus remplacée. La même recherche est dans « Où ? » et dans le choix du lieu d\'un créneau.</li>' +
       '<li><b>Pour le comptable</b>, en bas de la même page : un PDF d\'une page par année, avec les km par véhicule, le linge et les repas au forfait.</li></ul></section>' : '') +
       '<section class="card"><h3>Google Agenda et l\'appli</h3><p>Tout ce qui est dans ton Google Agenda (Human, IPMS, rendez-vous…) s\'affiche ici. L\'inverse se fait au cas par cas : à la création, coche <b>« Aussi dans Google Agenda »</b> pour l\'y écrire ; sinon le créneau reste dans l\'appli seulement (rangé dans ta feuille « Mon Planning — données »). Le réglage par défaut de chaque type est dans Réglages. Un créneau créé ici peut changer de côté depuis sa fiche ; pour une séance fixe, toutes les séances à venir du rythme suivent.</p>' +
       '<p class="mut">Une séance fixe supprimée directement dans Google Agenda n\'est pas recréée.</p></section></div>';
@@ -4223,7 +4255,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var h = sheetHead(or ? 'Le compter quand même ?' : 'Où ?', esc(dispT(e)) + ' · ' + esc(e.ad ? fD(e.sd) : fDT(e.s)));
     if (or) h += '<p class="mut small">Tes coachings en orange ne comptent ni dans les km, ni dans les repas. Enregistre un lieu pour compter celui-ci.</p>';
     h += '<form class="form" data-form="lieu" data-k="' + k + '" data-back="' + back + '"><div class="chips lp2">' + f.lieux.map(function (n) { return chip(n, n); }).join('') + (or ? '' : chip('-', 'Pas de trajet')) +
-      '<button type="button" class="chip ghost" data-act="pt-new" data-k="' + k + '">' + ic('plus', 'mini') + ' Nouveau lieu</button></div><input type="hidden" name="p" value="' + esc(cur) + '">' +
+      '<button type="button" class="chip ghost" data-act="pt-new" data-q="' + esc(e.lq && e.l ? e.l : '') + '">' + ic('search', 'mini') + ' Autre lieu (Google Maps)</button></div><input type="hidden" name="p" value="' + esc(cur) + '">' +
       (e.l && e.lq ? '<p class="mut small">Lieu écrit sur le créneau : « ' + esc(e.l) + ' », pas dans ta liste.</p>' : '') +
       '<fieldset class="radios"><legend>Appliquer à</legend>' + sc.map(function (x) {
         return '<label><input type="radio" name="scope" value="' + x[0] + '"' + (x[0] === def ? ' checked' : '') + '><span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></label>';
@@ -4259,10 +4291,16 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
 
   // ---- À traiter : lieux à préciser, distances à compléter
+  // Points de chute dont un mot du nom est écrit dans le texte (« WELLNESS STUDIO 1 » → Wellness sportclub).
+  var LQ_MUET = /^(nantes|salle|club|studio|centre|sport|sports|gym|avenue|saint|sainte|fitness|training|coaching|reunion|equipe|team|maison|chez|avec|pour)$/;
+  function lieuNear(t) {
+    var w = lieuKeyP(t).split(' ');
+    return fr().lieux.filter(function (n) { return n !== 'Maison' && lieuKeyP(n).split(' ').some(function (m) { return m.length >= 4 && !LQ_MUET.test(m) && w.indexOf(m) >= 0; }); });
+  }
   function lieuLikely(x) {
     var f = fr(), ip = f.lieux.filter(function (n) { return /ipms/i.test(n); }), isIp = /ipms/i.test(((calById(x.c) || {}).label || '') + ' ' + (x.ro ? '' : x.t) + ' ' + ((typeById(x.ty) || {}).label || ''));
     var l = isIp ? ip.concat([x.sug]) : x.cid ? [x.sug, 'Human', 'Maison'] : [x.sug, 'Human'].concat(ip);
-    return uniq(l).filter(function (n) { return f.lieux.indexOf(n) >= 0; }).slice(0, 3);
+    return uniq(lieuNear((x.l || '') + ' ' + x.t).concat(l)).filter(function (n) { return f.lieux.indexOf(n) >= 0; }).slice(0, 3);
   }
   function lieuCard(x) {
     var c = x.cid ? coachee(x.cid) : null, cal = calById(x.c), e = { c: x.c, i: x.i, t: x.t, l: x.l, cid: x.cid, ro: x.ro, ty: x.ty, lq: 1 };
@@ -4440,7 +4478,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (id !== S.frReq) return r;
       S.frp = r; S.frm = r.m; S.frErr = '';
       if (r.an) { S.fra = S.fra || {}; S.fra[r.an.y] = r.an; }
-      if (fr()) { S.boot.frais.km = r.km; S.boot.frais.lieux = r.lieux.map(function (x) { return x.n; }); }
+      setPts(r);
       if (S.more === 'frais') render();
       return r;
     });
@@ -4478,23 +4516,160 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       (P.an && P.an.m ? (function (r) { return '<p class="small">' + esc(cap(MOIS[+m.slice(5, 7) - 1])) + ' : linge ' + n2(r[9]) + ' €, ' + (r[10] + r[11] ? plural(r[10] + r[11], 'repas', 'repas') + ' = ' + n2(r[12]) + ' €' : 'aucun repas') + '.</p>'; })(P.an.m[+m.slice(5, 7) - 1]) : '') +
       '<p class="mut small">Linge et repas suivent tes horaires, jours passés seulement. Les coachings en orange ne comptent ni dans les km, ni dans les repas.</p><div class="pc-a tj-a">' + (P.url ? '<a class="btn sm" href="' + esc(P.url) + '" target="_blank" rel="noopener">' + ic('ext') + ' Ouvrir le fichier</a>' : '') + '<button class="btn sm" data-act="fr-sync">' + ic('sync') + ' Mettre à jour</button></div></section>';
     h += comptaCard();
-    h += '<section class="card"><h3>' + ic('pin') + ' Points de chute</h3><div class="mini-list">' + P.lieux.map(function (x) {
-      var miss = P.lieux.filter(function (y) { return y.n !== x.n && kmOf(x.n, y.n) === undefined; }).length;
-      return '<button class="mini" data-act="pt-open" data-v="' + esc(x.n) + '"><span><b>' + esc(x.n) + '</b><small class="mut">' + esc(x.a || 'Adresse à compléter') + (miss ? '<br>Il manque ' + plural(miss, 'distance') : '') + '</small></span>' + ic('right', 'mini mut') + '</button>';
-    }).join('') + '</div><div class="pc-a tj-a"><button class="btn sm" data-act="pt-new">' + ic('plus') + ' Ajouter un lieu</button></div></section>';
+    h += '<div class="menu"><button class="mi" data-act="more-go" data-p="lieux">' + ic('pin') + '<span><b>Lieux et distances</b><small>Recherche Google Maps, km entre tes lieux</small></span>' + ic('right', 'chev') + '</button></div>';
     return h + '</div>';
   }
-  // Un point de chute : adresse et distances aller simple vers les autres.
-  function openPoint(n, k) {
-    var P = (S.frp && S.frp.lieux) || (fr() ? fr().lieux.map(function (x) { return { n: x, a: null }; }) : []), x = P.filter(function (y) { return y.n === n; })[0];
-    var h = sheetHead(x ? x.n : 'Nouveau lieu', x ? 'Point de chute' : 'Il s\'ajoute à tes points de chute');
-    h += '<form class="form" data-form="point" data-n="' + esc(x ? x.n : '') + '" data-k="' + esc(k || '') + '">' + (x ? '' : '<label>Nom<input name="n" maxlength="40" required placeholder="Salle, client, école…" autocomplete="off"></label>') +
-      '<label>Adresse<input name="a" maxlength="200" value="' + esc(x && x.a ? x.a : '') + '" placeholder="12 rue…, 44000 Nantes" autocomplete="off"' + (x && x.a === null ? ' data-keep="1"' : '') + '><small class="mut">Avec l\'adresse, les distances vides ci-dessous sont calculées par Google Maps.</small></label>' +
-      '<div class="lbl">Km aller simple</div><div class="tj-kms">' + P.filter(function (y) { return !x || y.n !== x.n; }).map(function (y) {
+
+  // ---- Lieux et distances (v1.11) : recherche Google Maps, km entre les points de chute
+  // S.pts : lieux et adresses lus dans le fichier. S.pt : la fiche ouverte (résultats de recherche, adresse choisie).
+  function setPts(r) {
+    S.pts = { lieux: r.lieux };
+    if (fr()) { S.boot.frais.km = r.km; S.boot.frais.lieux = r.lieux.map(function (x) { return x.n; }); }
+    if (S.frp) { S.frp.lieux = r.lieux; S.frp.km = r.km; }
+  }
+  function loadPts() {
+    return call('fraisLieux', {}).then(function (r) { S.ptsErr = ''; setPts(r); if (S.more === 'lieux') render(); return r; });
+  }
+  function kmN(d) { return (d / 10).toLocaleString('fr-FR'); } // dixièmes de km
+  function renderLieux() {
+    var f = fr();
+    if (!f) return '<div class="pad"><p class="mut">Les frais km ne sont pas encore activés.</p></div>';
+    if ((!S.pts || S.pts.stale) && !S.ptsLoad && !S.ptsErr) { S.ptsLoad = 1; if (S.pts) S.pts.stale = false; loadPts().then(function () { S.ptsLoad = 0; }, function (e) { S.ptsLoad = 0; S.ptsErr = e.message; if (S.more === 'lieux') render(); }); }
+    var L = S.pts ? S.pts.lieux : f.lieux.map(function (n) { return { n: n, a: null }; }), free = (f.max || 15) - L.length;
+    return '<div class="pad"><button class="pt-go" data-act="pt-new">' + ic('search') + '<span>Chercher un nom ou une adresse</span></button>' +
+      '<p class="mut small">Recherche Google Maps. Le lieu choisi s\'ajoute à ta liste, avec ses km vers tous les autres.</p>' +
+      (S.ptsErr ? '<div class="note warn">' + ic('warn') + '<div>' + esc(S.ptsErr) + '<br><button class="link" data-act="pts-retry">Réessayer</button></div></div>' : '') +
+      '<h3 class="sec">Tes lieux <span>' + L.length + '</span></h3><section class="card"><div class="mini-list">' + L.map(function (x) {
+        var miss = L.filter(function (y) { return y.n !== x.n && kmOf(x.n, y.n) === undefined; }).length, k = x.n === 'Maison' ? undefined : kmOf(x.n, 'Maison');
+        return '<button class="mini" data-act="pt-open" data-v="' + esc(x.n) + '"><span><b>' + esc(x.n) + '</b><small class="mut">' + esc(x.a === null ? '…' : x.a || 'Adresse à compléter') + (miss ? '<br>Il manque ' + plural(miss, 'distance') : '') + '</small></span><span class="pt-k">' + (k === undefined ? '' : esc(kmTxt(k))) + ic('right', 'mini mut') + '</span></button>';
+      }).join('') + '</div></section><p class="mut small">À droite : km depuis la maison, aller simple. Une distance est la moyenne des trajets que propose Google Maps. Si tu prends toujours la même route, tape ses km : ils ne seront plus remplacés. ' +
+      (free > 0 ? 'Encore ' + plural(free, 'place libre', 'places libres') + ' dans le fichier.' : 'La liste est pleine (' + (f.max || 15) + ' lieux).') + '</p></div>';
+  }
+  // Fiche d'un lieu. n : lieu de la liste ('' = nouveau) ; q : texte déjà tapé dans la recherche.
+  function openPoint(n, q) {
+    var f = fr(), id = S.ptId = (S.ptId || 0) + 1;
+    if (!f) return;
+    var L = S.pts ? S.pts.lieux : f.lieux.map(function (x) { return { n: x, a: null }; }), x = L.filter(function (y) { return y.n === n; })[0] || null, old = (f.old || []).join(', ');
+    S.pt = { id: id, n: x ? x.n : '', a0: x && x.a ? x.a : '' };
+    var h = '<div class="pt-sheet">' + sheetHead(x ? x.n : 'Nouveau lieu', x ? 'Un de tes lieux' : 'Il s\'ajoute à ta liste, avec ses km') +
+      '<form data-form="ptq"' + (x && x.a !== '' ? ' hidden' : '') + '><label>Chercher sur Google Maps<span class="pt-in"><input type="search" name="q" value="' + esc(q || (x ? x.n : '')) + '" placeholder="Nom ou adresse, avec la ville" autocomplete="off" enterkeyhint="search"><button class="btn primary" type="submit" aria-label="Chercher">' + ic('search') + '</button></span></label></form>' +
+      '<div id="pt-res"></div>' + (x ? '' : '<button type="button" class="link small" id="pt-hand" data-act="pt-hand">Pas sur Google Maps ? Écrire l\'adresse</button>') +
+      '<form class="form" data-form="point"' + (x ? '' : ' hidden') + '>' + (x ? '' : '<label>Nom<input name="n" maxlength="40" required placeholder="Salle, client, école…" autocomplete="off"></label>') +
+      '<label>Adresse<span class="pt-in"><input name="a" maxlength="200" value="' + esc(x && x.a ? x.a : '') + '" placeholder="' + (x && x.a === null ? 'Lecture…' : '12 rue…, 44000 Nantes') + '" autocomplete="off"' + (x && x.a === null ? ' disabled' : '') + '>' + (x ? '<button type="button" class="btn" data-act="pt-find" aria-label="Chercher une autre adresse sur Google Maps">' + ic('search') + '</button>' : '') + '</span></label>' +
+      '<div id="pt-map"></div><div class="pt-h"><span class="lbl">Km aller simple</span><button type="button" class="btn sm" data-act="pt-calc">' + ic('sync') + (x ? ' Recalculer' : ' Calculer') + '</button></div><div id="pt-st" class="mut small"></div>' +
+      '<div class="tj-kms">' + L.filter(function (y) { return !x || y.n !== x.n; }).map(function (y) {
         var v = x ? kmOf(x.n, y.n) : undefined;
-        return '<label><span>' + esc(y.n) + '</span><input type="number" data-km="' + esc(y.n) + '" data-v0="' + (v === undefined ? '' : v) + '" min="0.1" max="1999" step="0.1" inputmode="decimal" value="' + (v === undefined ? '' : v) + '" placeholder="auto"></label>';
-      }).join('') + '</div><div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
-    openSheet(h, x ? {} : { focus: 'input[name=n]' });
+        v = v === undefined ? '' : String(v);
+        return '<label><span>' + esc(y.n) + '<small class="mut"></small></span><input type="number" data-km="' + esc(y.n) + '" data-v0="' + v + '" min="0.1" max="1999" step="0.1" inputmode="decimal" value="' + v + '" placeholder="?"></label>';
+      }).join('') + '</div>' +
+      (old ? '<label class="check"><input type="checkbox" name="old"' + (x ? '' : ' checked') + '><span>Aussi dans le fichier ' + esc(old) + '</span></label>' : '') +
+      '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form></div>';
+    openSheet(h, x ? {} : { focus: '[data-form=ptq] input' });
+    if (x && x.a === null) loadPts().then(function () { if (S.pt && S.pt.id === id && $('.pt-sheet')) openPoint(n); }).catch(function (e) { toast(e.message, 'err'); });
+  }
+  function ptOn(T) { return S.pt === T && !!$('.pt-sheet'); }
+  function ptForm() { return $('.pt-sheet form[data-form=point]'); }
+  function ptShow() { var f = ptForm(), h = $('#pt-hand'); f.hidden = false; if (h) h.hidden = true; return f; }
+  // « wellness sport club nantes » donne un nom ; « 12 rue des Lilas, Orvault » n'en donne pas.
+  function ptName(q) {
+    q = String(q || '').trim();
+    return /^\d/.test(q) || /^(rue|avenue|av|boulevard|bd|place|all[ée]e|chemin|route|impasse|quai|cours|square)\b/i.test(q) ? '' : (q.charAt(0).toUpperCase() + q.slice(1)).slice(0, 40).trim();
+  }
+  function ptSearch(q) {
+    var T = S.pt, box = $('#pt-res'), c = T.sc = (T.sc || 0) + 1;
+    T.q = q.replace(/\s+/g, ' ').trim();
+    box.innerHTML = '<p class="mut small"><span class="spin dark"></span>Recherche sur Google Maps…</p>';
+    call('mapsCherche', { q: T.q }).then(function (r) {
+      if (!ptOn(T) || T.sc !== c) return;
+      var L = T.res = r.r, one = L.length === 1 && !L[0].z && !L[0].pm && !L[0].p; // une seule adresse, sûre : choisie tout de suite
+      box.innerHTML = L.length ? '<div class="pt-l">' + L.map(function (x, i) {
+        var t = x.p ? (x.p === T.n ? 'Adresse actuelle' : 'Déjà dans tes lieux : ' + x.p) : x.z === 2 ? 'Seulement la ville ou le quartier : ajoute le nom ou la rue' : x.z ? 'Rue sans numéro' + (x.pm ? ', à vérifier' : '') : one ? '' : 'Touche pour vérifier sur la carte';
+        return '<button type="button" class="pt-r" data-act="pt-pick" data-i="' + i + '">' + ic('pin') + '<span><b>' + esc(x.a) + '</b>' + (t ? '<small class="' + (x.p ? '' : x.z ? 'w' : 'h') + '">' + esc(t) + '</small>' : '') + '</span></button>';
+      }).join('') + '</div>' : '<div class="note">' + ic('search') + '<div>Rien trouvé pour « ' + esc(T.q) + ' ». Ajoute la ville, ou tape l\'adresse exacte.</div></div>';
+      if (one) ptPick(0);
+    }, function (e) { if (ptOn(T) && T.sc === c) box.innerHTML = '<div class="note warn">' + ic('warn') + '<div>' + esc(e.message) + '</div></div>'; });
+  }
+  function ptPick(i) {
+    var T = S.pt, r = T.res[i], f;
+    if (r.p && r.p !== T.n) { if (S.keep) ptBack(r.p); else openPoint(r.p); return; } // déjà dans la liste : on le prend
+    f = ptShow(); T.a = r.a; T.ll = r.ll; f.a.value = r.a;
+    if (f.n && (!f.n.value.trim() || f.n.value === T.nq)) f.n.value = T.nq = ptName(T.q);
+    $$('.pt-r').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-i') === String(i)); });
+    ptCalc();
+    if (f.n && !f.n.value) f.n.focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // le clavier se range : la carte et les km se voient
+  }
+  // Demande les km au serveur et remplit les cases ; une distance mise à la main n'est pas remplacée (sauf si l'adresse a changé).
+  function ptCalc() {
+    var T = S.pt, f = ptForm(), a = f.a.value.trim(), c = T.kc = (T.kc || 0) + 1, say = function (h) { $('#pt-st').innerHTML = h; };
+    if (!a) { f.a.focus(); toast('Écris d\'abord l\'adresse.', 'err'); return; }
+    T.ka = a;
+    say('<span class="spin dark"></span>Google Maps calcule les trajets…');
+    call('mapsKm', { a: a, n: T.n, ll: T.a === a ? T.ll : null }).then(function (r) {
+      if (!ptOn(T) || T.kc !== c) return;
+      var n = 0, far = r.km.Maison && !T.n && r.km.Maison.v > 100;
+      $$('input[data-km]', f).forEach(function (x) {
+        var k = r.km[x.getAttribute('data-km')], v0 = x.getAttribute('data-v0');
+        if (!k) return;
+        n++;
+        var s = x.parentNode.querySelector('small'), t = k.r.map(function (y) { return kmN(y[0]); }).join(' · ');
+        if (x.hasAttribute('data-hand') || (a === T.a0 && (r.main || []).indexOf(x.getAttribute('data-km')) >= 0)) { s.textContent = 'ta distance, gardée (Google Maps : ' + k.v.toLocaleString('fr-FR') + ')'; return; }
+        x.value = k.v; x.setAttribute('data-mp', k.v);
+        s.textContent = (v0 !== '' && +v0 !== k.v ? 'avant ' + v0.replace('.', ',') + ' · ' : '') + (k.r.length > 1 ? 'moyenne de ' : 'un seul trajet : ') + t;
+      });
+      say(r.err ? '<span class="w">Google Maps : ' + esc(r.err) + '</span>' : !n ? '<span class="w">Google Maps ne trouve pas cette adresse : vérifie-la.</span>' :
+        (far ? '<span class="w">À ' + esc(kmTxt(r.km.Maison.v)) + ' de la maison : c\'est la bonne adresse ?</span> ' : '') + 'Moyenne des trajets proposés par Google Maps. Tu peux corriger une distance si tu passes ailleurs.' + (r.non.length ? ' Pas trouvé : ' + esc(r.non.join(', ')) + '.' : ''));
+      $('#pt-map').innerHTML = /^[A-Za-z0-9+\/=]{100,}$/.test(r.img || '') ? '<img class="pt-map" alt="Carte du lieu" src="data:image/jpeg;base64,' + r.img + '">' + (T.n === 'Maison' ? '' : '<a class="link small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent((T.q && T.a === a ? T.q + ', ' : '') + a) + '">Voir dans Google Maps ' + ic('ext', 'mini') + '</a>') : '';
+    }, function (e) { if (ptOn(T) && T.kc === c) say('<span class="w">' + esc(e.message) + '</span>'); });
+  }
+  function ptSave(f, btn) {
+    var T = S.pt, b = { n: T.n || f.n.value.trim(), km: {}, mp: [] };
+    if (!b.n) { f.n.focus(); return; }
+    if (!T.n) b.nw = 1;
+    if (!f.a.disabled) b.a = f.a.value.trim();
+    if (T.a0 && b.a && b.a !== T.a0 && T.ka !== b.a) { ptCalc(); toast('Adresse changée : regarde les nouveaux km, puis enregistre.'); return; } // sinon les anciens km resteraient
+    $$('input[data-km]', f).forEach(function (x) {
+      if (x.value === x.getAttribute('data-v0')) return;
+      b.km[x.getAttribute('data-km')] = x.value;
+      if (x.value && x.value === x.getAttribute('data-mp')) b.mp.push(x.getAttribute('data-km'));
+    });
+    if (f.old && f.old.checked) b.old = 1;
+    act(btn, call('fraisLieu', b), null, function (r) {
+      var ko = String(r.old || '').charAt(0) === '!', nk = Object.keys(b.km).length + (r.calc || 0);
+      S.boot.st = r.st; setPts(r);
+      toast(r.n + ' enregistré' + (nk ? ', ' + plural(nk, 'distance') : '') + (r.old && !ko ? ' (aussi dans ' + r.old + ')' : '') + (ko ? '. Pas dans le fichier ' + (fr().old || []).join(', ') + ' : ' + r.old.slice(1) : '') + (r.err ? ' (Google Maps : ' + r.err + ')' : ''), ko || r.err ? 'err' : '');
+      ptBack(r.n);
+    }).catch(function () { });
+  }
+  // Retour là d'où l'on vient : la page, ou le formulaire mis de côté, avec ce lieu choisi.
+  function ptBack(n) {
+    var K = S.keep;
+    S.pt = null;
+    closeSheet(); render();
+    if (K) lpPick(K.lp, n); else refresh({ keep: true });
+  }
+  // La recherche s'ouvre par-dessus un formulaire (« Où ? », ajout, modification, fiche d'un coaché) : il est mis de côté tel quel, closeSheet le remet.
+  function sheetKeep(lp) {
+    var w = $('#sheet'), s = $('.sheet', w);
+    S.keep = { n: [].slice.call(w.childNodes), D: D, sev: S.sev, trj: S.trj, st: sheetStack, lp: lp, y: s ? s.scrollTop : 0 };
+    S.keep.n.forEach(function (x) { w.removeChild(x); });
+    D = null; sheetStack = [];
+  }
+  function sheetBack() {
+    var w = $('#sheet'), K = S.keep;
+    S.keep = null;
+    K.n.forEach(function (x) { w.appendChild(x); });
+    w.hidden = false; document.body.classList.add('sheet-open');
+    D = K.D; S.sev = K.sev; S.trj = K.trj; sheetStack = K.st;
+    var s = $('.sheet', w);
+    if (s) s.scrollTop = K.y;
+  }
+  function lpPick(lp, n) { // ajoute la puce du nouveau lieu si besoin, puis la choisit comme un toucher
+    var c = lp.classList.contains('lp2') ? lp : lp.querySelector('.chips'), act = c === lp ? 'lieu-p' : 'lp', b = $$('[data-act=' + act + ']', c).filter(function (x) { return x.getAttribute('data-v') === n; })[0];
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('data-act', act); b.setAttribute('data-v', n); b.innerHTML = (act === 'lp' ? ic('pin', 'mini') : '') + esc(n);
+      c.insertBefore(b, c.querySelector('[data-v="-"], .ghost'));
+    }
+    b.click();
   }
 
   // ------------------------------------------------------------------ jour : décaler
@@ -4655,7 +4830,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'lieu-set': e = evAt(el); if (e) lieuGo(e, el.getAttribute('data-sc'), el.getAttribute('data-v')); break;
       case 'lieu-all': { var lac = uniq((S.lieux || []).filter(function (x) { return x.scope === 'coach'; }).map(function (x) { return x.cid; })); if (lac.length) lieuGo({ t: '', l: '', c: '', i: '', s: today() + 'T00:00', cid: lac[0] }, 'coach', el.getAttribute('data-v'), lac); break; }
       case 'lieu-del': e = evAt(el); if (e) { closeSheet(); lieuGo(e, 'one', ''); } break;
-      case 'pt-new': openPoint('', el.getAttribute('data-k')); break;
+      case 'pt-new': if (el.closest('.lp2')) sheetKeep(el.closest('.lp2')); openPoint('', el.getAttribute('data-q')); break; // depuis « Où ? » : on y revient ensuite
+      case 'pt-pick': ptPick(+el.getAttribute('data-i')); break;
+      case 'pt-calc': ptCalc(); break;
+      case 'pt-find': { var ptf = $('.pt-sheet form[data-form=ptq]'); ptf.hidden = false; ptf.q.focus(); ptf.q.select(); $('.sheet').scrollTop = 0; break; }
+      case 'pt-hand': { var pth = ptShow(), ptv = $('.pt-sheet form[data-form=ptq]').q.value; if (!pth.n.value) pth.n.value = ptName(ptv); (pth.n.value ? pth.a : pth.n).focus(); break; }
+      case 'pts-retry': S.ptsErr = ''; render(); break;
+      case 'lp-maps': { var lpm = el.closest('.lp'), lpi = lpm.querySelector('.lp-in'), lpt = lpi.hidden ? '' : lpi.value; sheetKeep(lpm); openPoint('', lpt); break; }
       case 'pt-open': openPoint(el.getAttribute('data-v')); break;
       case 'fr-m': S.frm = el.getAttribute('data-v'); S.frErr = ''; S.frLoad = ''; if (S.frp) S.frp.stale = true; render(); break;
       case 'cta-y': S.frY = el.getAttribute('data-v'); if (S.fra && S.fra[S.frY] && S.fra[S.frY].err) delete S.fra[S.frY]; render(); break;
@@ -4967,6 +5148,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (hid.hasAttribute('data-s')) setField(hid);
   }
   document.addEventListener('input', function (ev) {
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-km') && ev.target.closest('.pt-sheet')) { ev.target.setAttribute('data-hand', '1'); ev.target.removeAttribute('data-mp'); ev.target.parentNode.querySelector('small').textContent = ''; return; }
     var el = ev.target;
     if (el.classList && el.classList.contains('grow')) grow(el);
     if (el.hasAttribute('data-repn')) { var rcv = repCustomVal(el); if (rcv) repLive(rcv.who, rcv.v); return; }
@@ -5154,18 +5336,12 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         if (S.dist) S.dist = S.dist.filter(function (x) { return !(x.a === ka && x.b === kb); });
         todoCount(); render(); refresh({ keep: true });
       }).catch(function () { });
-    } else if (kind === 'point') {
-      var pk = f.getAttribute('data-k'), pb = { n: f.getAttribute('data-n') || f.n.value.trim(), km: {} };
-      if (!f.a.hasAttribute('data-keep') || f.a.value.trim()) pb.a = f.a.value.trim();
-      $$('input[data-km]', f).forEach(function (x) { if (x.value !== x.getAttribute('data-v0')) pb.km[x.getAttribute('data-km')] = x.value; });
-      act(btn, call('fraisLieu', pb), function (r) { return r.n + ' enregistré' + (r.calc ? ' : ' + plural(r.calc, 'distance calculée', 'distances calculées') + ' par Google Maps' : '') + (r.err ? ' (Google Maps : ' + r.err + ')' : ''); }, function (r) {
-        S.boot.st = r.st; S.boot.frais.km = r.km; S.boot.frais.lieux = r.lieux.map(function (x) { return x.n; });
-        if (S.frp) { S.frp.lieux = r.lieux; S.frp.km = r.km; }
-        var pe = pk ? evByK(pk) : null;
-        if (pe) { openLieu(pe, r.n); return; }
-        closeSheet(); render(); refresh({ keep: true });
-      }).catch(function () { });
-    } else if (kind === 'marges') {
+    } else if (kind === 'ptq') { // v1.11
+      if (f.q.value.trim().length < 3) { f.q.focus(); return; }
+      f.q.blur(); // le clavier du téléphone cacherait les résultats
+      ptSearch(f.q.value);
+    } else if (kind === 'point') ptSave(f, btn);
+    else if (kind === 'marges') {
       e = evByK(f.getAttribute('data-k'));
       var msc = f.querySelector('input[name=scope]:checked').value;
       act(btn, call('setMarge', { c: e.c, i: e.i, scope: msc, mb: f.mb.value, ma: f.ma.value, t: e.t, s: e.s }),
