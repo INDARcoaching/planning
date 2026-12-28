@@ -4140,7 +4140,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<li>Le <b>trajet du jour</b> s\'affiche sous la journée : départ et retour à la maison, lieux dans l\'ordre. Touche-le pour passer en Jumpy, dire que tu es rentré entre deux ou qu\'il n\'y a pas eu de trajet.</li>' +
       '<li>Chaque nuit, les jours passés sont écrits dans ton <b>fichier de l\'année</b>, où se calculent km, linge et repas. Une ligne que tu y corriges à la main n\'est plus modifiée.</li>' +
       '<li>Plus › Frais km et linge : <b>compteur de chaque véhicule</b> (mois et depuis le 1er janvier).</li>' +
-      '<li>Plus › Lieux et distances : cherche un nom ou une adresse sur <b>Google Maps</b>, touche le résultat, enregistre. Ses km vers tes autres lieux sont calculés : moyenne des trajets que propose Google Maps. Une distance que tu tapes toi-même n\'est plus remplacée. La même recherche est dans « Où ? » et dans le choix du lieu d\'un créneau.</li>' +
+      '<li>Plus › Lieux et distances : cherche un nom ou une adresse sur <b>Google Maps</b>, touche le résultat, enregistre. Ses km vers tes autres lieux sont calculés : moyenne des trajets que propose Google Maps, arrondie au km au-dessus. Une distance que tu tapes toi-même n\'est plus remplacée. La même recherche est dans « Où ? » et dans le choix du lieu d\'un créneau.</li>' +
       '<li><b>Pour le comptable</b>, en bas de la même page : un PDF d\'une page par année, avec les km par véhicule, le linge et les repas au forfait.</li></ul></section>' : '') +
       '<section class="card"><h3>Google Agenda et l\'appli</h3><p>Tout ce qui est dans ton Google Agenda (Human, IPMS, rendez-vous…) s\'affiche ici. L\'inverse se fait au cas par cas : à la création, coche <b>« Aussi dans Google Agenda »</b> pour l\'y écrire ; sinon le créneau reste dans l\'appli seulement (rangé dans ta feuille « Mon Planning — données »). Le réglage par défaut de chaque type est dans Réglages. Un créneau créé ici peut changer de côté depuis sa fiche ; pour une séance fixe, toutes les séances à venir du rythme suivent.</p>' +
       '<p class="mut">Une séance fixe supprimée directement dans Google Agenda n\'est pas recréée.</p></section></div>';
@@ -4542,7 +4542,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<h3 class="sec">Tes lieux <span>' + L.length + '</span></h3><section class="card"><div class="mini-list">' + L.map(function (x) {
         var miss = L.filter(function (y) { return y.n !== x.n && kmOf(x.n, y.n) === undefined; }).length, k = x.n === 'Maison' ? undefined : kmOf(x.n, 'Maison');
         return '<button class="mini" data-act="pt-open" data-v="' + esc(x.n) + '"><span><b>' + esc(x.n) + '</b><small class="mut">' + esc(x.a === null ? '…' : x.a || 'Adresse à compléter') + (miss ? '<br>Il manque ' + plural(miss, 'distance') : '') + '</small></span><span class="pt-k">' + (k === undefined ? '' : esc(kmTxt(k))) + ic('right', 'mini mut') + '</span></button>';
-      }).join('') + '</div></section><p class="mut small">À droite : km depuis la maison, aller simple. Une distance est la moyenne des trajets que propose Google Maps. Si tu prends toujours la même route, tape ses km : ils ne seront plus remplacés. ' +
+      }).join('') + '</div></section><p class="mut small">À droite : km depuis la maison, aller simple. Une distance est la moyenne des trajets que propose Google Maps, arrondie au km au-dessus. Si tu prends toujours la même route, tape ses km : ils ne seront plus remplacés. ' +
       (free > 0 ? 'Encore ' + plural(free, 'place libre', 'places libres') + ' dans le fichier.' : 'La liste est pleine (' + (f.max || 15) + ' lieux).') + '</p></div>';
   }
   // Fiche d'un lieu. n : lieu de la liste ('' = nouveau) ; q : texte déjà tapé dans la recherche.
@@ -4617,7 +4617,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         s.textContent = (v0 !== '' && +v0 !== k.v ? 'avant ' + v0.replace('.', ',') + ' · ' : '') + (k.r.length > 1 ? 'moyenne de ' : 'un seul trajet : ') + t;
       });
       say(r.err ? '<span class="w">Google Maps : ' + esc(r.err) + '</span>' : !n ? '<span class="w">Google Maps ne trouve pas cette adresse : vérifie-la.</span>' :
-        (far ? '<span class="w">À ' + esc(kmTxt(r.km.Maison.v)) + ' de la maison : c\'est la bonne adresse ?</span> ' : '') + 'Moyenne des trajets proposés par Google Maps. Tu peux corriger une distance si tu passes ailleurs.' + (r.non.length ? ' Pas trouvé : ' + esc(r.non.join(', ')) + '.' : ''));
+        (far ? '<span class="w">À ' + esc(kmTxt(r.km.Maison.v)) + ' de la maison : c\'est la bonne adresse ?</span> ' : '') + 'Moyenne des trajets proposés par Google Maps, arrondie au km au-dessus. Tu peux corriger une distance si tu passes ailleurs.' + (r.non.length ? ' Pas trouvé : ' + esc(r.non.join(', ')) + '.' : ''));
       $('#pt-map').innerHTML = /^[A-Za-z0-9+\/=]{100,}$/.test(r.img || '') ? '<img class="pt-map" alt="Carte du lieu" src="data:image/jpeg;base64,' + r.img + '">' + (T.n === 'Maison' ? '' : '<a class="link small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent((T.q && T.a === a ? T.q + ', ' : '') + a) + '">Voir dans Google Maps ' + ic('ext', 'mini') + '</a>') : '';
     }, function (e) { if (ptOn(T) && T.kc === c) say('<span class="w">' + esc(e.message) + '</span>'); });
   }
