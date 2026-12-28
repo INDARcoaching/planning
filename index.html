@@ -654,6 +654,82 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
 .chip.pv { border-style: dashed; border-color: var(--c); }
 .row-card .link.small { display: block; margin-top: 3px; font-size: 13px; }
 
+/* v1.10 : frais km */
+.trj { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 0 10px 10px; padding: 7px 10px; border-radius: 10px; background: var(--soft); font-size: 13.5px; text-align: left; min-height: 36px; }
+.trj .ic { flex: none; color: var(--mut); }
+.trj .tj-w { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trj b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trj small { color: var(--mut); font-size: 12.5px; }
+.trj small.alt, .tj-d em.alt { background: var(--ink); color: var(--bg); padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+.trj.ko { background: var(--warn-soft); }
+.trj.ko .ic, .trj.ko b { color: var(--warn); }
+.trj.pend { opacity: .6; }
+.wl-day.past .trj { opacity: 1; }
+.tl-adc .chip.trj { display: inline-flex; gap: 5px; width: auto; margin: 0; padding: 3px 8px; min-height: 26px; font-size: 12px; border: 0; }
+.one .tl-adc > .trj { width: 100%; margin: 0; }
+.tj-seq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 6px 0 12px; }
+.tj-seq span { padding: 6px 11px; border-radius: 999px; background: var(--soft); font-weight: 600; font-size: 14.5px; }
+.tj-seq i { font-style: normal; font-size: 12.5px; color: var(--mut); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 3px; }
+.tj-seq i::before, .tj-seq i::after { content: ''; width: 7px; height: 1.5px; background: var(--line); }
+.tj-seq .ko { background: var(--warn-soft); color: var(--warn); }
+.tj-seq > b { margin-left: auto; font-size: 17px; }
+.tj-sheet .segl { margin: 6px 0 10px; }
+.tj-sheet .lbl { margin: 12px 0 4px; }
+.tj-sheet label.check small { display: block; }
+.tj-sheet label.check input { flex: none; }
+.tj-l { display: grid; gap: 4px; }
+.tj-e { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; text-align: left; padding: 9px 10px; border-radius: 10px; background: var(--soft); font-size: 14.5px; }
+.tj-e span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tj-e small { color: var(--mut); }
+.tj-e.ko { background: var(--warn-soft); }
+.tj-e.ko small { color: var(--warn); font-weight: 600; }
+.tj-o { margin: 8px 0; }
+.tj-o summary { cursor: pointer; padding: 6px 0; }
+.tj-km { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); font-size: 14.5px; }
+.tj-km span { flex: 1 1 160px; }
+.tj-km small { display: block; font-size: 12.5px; }
+.tj-km input { width: 88px; min-height: 40px; text-align: center; }
+.tj-nav { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.tj-nav .ib:disabled { opacity: .25; }
+.cpt { margin-top: 6px; }
+.cpt table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cpt tr > :first-child { width: 46%; }
+.cpt th { text-align: left; font-weight: 600; font-size: 15px; vertical-align: top; padding: 7px 0; }
+.cpt td { text-align: right; vertical-align: top; padding: 7px 0 7px 10px; white-space: nowrap; }
+.cpt thead th { color: var(--mut); font-size: 13px; padding: 0 0 4px; }
+.cpt thead th + th { text-align: right; padding-left: 10px; }
+.cpt b { font-size: 21px; line-height: 1.1; }
+.cpt small { display: block; color: var(--mut); font-size: 12.5px; font-weight: 400; margin-top: 2px; }
+.cpt .cum th, .cpt .cum td { border-top: 1px solid var(--line); vertical-align: middle; }
+.cpt details { border-top: 1px solid var(--line); margin-bottom: 4px; }
+.cpt summary { cursor: pointer; padding: 9px 0; font-size: 14px; font-weight: 600; color: var(--mut); }
+.cpt details th, .cpt details td { font-size: 14.5px; font-weight: 400; padding-top: 5px; padding-bottom: 5px; }
+.cpt details .cur th, .cpt details .cur td { font-weight: 700; }
+.cpt p { margin: 4px 0 0; }
+.cta .segl { margin: 8px 0 6px; }
+.cta-l { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.segl + .cta-l { border-top: 0; }
+.cta-l small { color: var(--mut); font-size: 12.5px; margin-left: 7px; }
+.cta-l b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cta .note { margin: 6px 0 10px; }
+.tj-days { padding: 6px 8px; }
+.tj-d { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 9px 6px; border-top: 1px solid var(--line); font-size: 14.5px; min-height: 42px; }
+.tj-d:first-child { border-top: 0; }
+.tj-d span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tj-d small { font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.tj-d em { font-style: normal; font-size: 12.5px; color: var(--mut); min-width: 46px; text-align: center; }
+.tj-d em.alt { color: var(--bg); }
+.tj-d.next { color: var(--mut); }
+.tj-d.ko small { color: var(--warn); font-weight: 600; }
+.pc-a.tj-a { padding-left: 0; }
+.pc-a.lc .btn { padding: 0 11px; }
+.lc-all .pc-a { padding-left: 0; margin-top: 8px; }
+.lc-all .btn { background: var(--card); }
+.card .mini-list .mini span { display: grid; }
+.tj-kms { display: grid; gap: 6px; }
+.tj-kms label { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); font-weight: 500; }
+.tj-kms input { width: 96px; min-height: 40px; text-align: center; }
+
 </style>
 </head>
 <body>
@@ -1067,6 +1143,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>',
     sheet: '<path d="M5 4h14v16H5zM5 9h14M5 14h14M10 9v11"/>',
     out: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>',
+    car: '<path d="M4 11.5l1.8-4.6A1.5 1.5 0 0 1 7.2 6h9.6a1.5 1.5 0 0 1 1.4.9l1.8 4.6M4 11.5h16a1 1 0 0 1 1 1V17H3v-4.500a1 1 0 0 1 1-1zM5 17v1.800M19 17v1.800M7 14.300h1.500M15.500 14.300H17"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     cloud: '<path d="M7 18.5a4.2 4.2 0 0 1-.7-8.35 6 6 0 0 1 11.5-.9A4.6 4.6 0 0 1 17.3 18.5z"/><path d="M12 16v-5.2M9.6 13 12 10.6l2.4 2.4"/>',
     bell: '<path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.7 2.2H4.5z"/><path d="M10 21a2.1 2.1 0 0 0 4 0"/>',
@@ -1298,13 +1375,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var out = [];
     for (var m = weekKey(w.from); m < w.to; m = addDays(m, 7)) {
       var e2 = addDays(m, 7), x = { from: m, to: e2, events: [], tasks: [], off: {}, dispo: {} };
-      Object.keys(w).forEach(function (k) { if (!/^(from|to|events|tasks|off|dispo|ts|stale)$/.test(k)) x[k] = w[k]; });
+      Object.keys(w).forEach(function (k) { if (!/^(from|to|events|tasks|off|dispo|frais|ts|stale)$/.test(k)) x[k] = w[k]; });
       (w.events || []).forEach(function (e) {
         if (e.ad ? (e.sd < e2 && e.ed > m) : (e.s.slice(0, 10) < e2 && (e.e || e.s).slice(0, 10) >= m)) x.events.push(e);
       });
       (w.tasks || []).forEach(function (t) { if (t.d >= m && t.d < e2) x.tasks.push(t); });
       Object.keys(w.off || {}).forEach(function (d) { if (d >= m && d < e2) x.off[d] = w.off[d]; });
       Object.keys(w.dispo || {}).forEach(function (d) { if (d >= m && d < e2) x.dispo[d] = w.dispo[d]; });
+      if (w.frais) { x.frais = {}; Object.keys(w.frais).forEach(function (d) { if (d >= m && d < e2) x.frais[d] = w.frais[d]; }); } // v1.10
       out.push(x);
     }
     return out;
@@ -1399,7 +1477,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     for (k in e) n[k] = e[k];
     if (p.title !== undefined) n.t = p.title || e.t;
     if (p.notes !== undefined) n.n = p.notes;
-    if (p.location !== undefined) n.l = p.location;
+    if (p.location !== undefined) { if (p.location !== (e.l || '') && e.ls !== 'one') { delete n.lp; delete n.lq; delete n.ls; } n.l = p.location; }
     if (e.ad && p.date) { n.sd = p.date; n.ed = addDays(p.endDate && p.endDate > p.date ? p.endDate : p.date, 1); }
     else if (!e.ad && p.date && p.time) { n.s = p.date + 'T' + p.time; n.e = addMinL(n.s, +p.dur || minsBetween(e.s, e.e)); }
     if (p.color !== undefined) { n.cl = p.color; n.ccl = !!p.color; }
@@ -1640,6 +1718,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     Object.keys(S.weeks).forEach(function (k) { S.weeks[k].stale = true; });
     S.coachData = {};
     if (S.list) S.list.stale = true;
+    if (S.frp) S.frp.stale = true;
     if (opts.keep) S.confStale = true; // v1.9.3 : après un envoi, À traiter reste affiché et se relit
     else if (opts.conflicts || S.tab === 'todo') S.conflicts = null;
     return bootCall().then(function (b) {
@@ -1647,6 +1726,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (week) setWeek(week, g0);
       S.lastFetch = Date.now();
       render();
+      if (S.trj && $('.tj-sheet') && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.tj-km'))) openTrajet(S.trj); // v1.10
       if (S.tab === 'coach' && S.coachId) loadCoach(S.coachId);
       if (S.tab === 'todo') loadConflicts();
       prefetch();
@@ -1779,7 +1859,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } else if (S.tab === 'list') {
       h = '<div class="hdr-l"><h1>Liste</h1></div><div class="hdr-r"><button class="ib" data-act="list-reload" aria-label="Actualiser">' + ic('sync') + '</button></div>';
     } else if (S.tab === 'more') {
-      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités', alerts: 'Alertes', backups: 'Sauvegardes' };
+      var titles = { tasks: 'Tâches', off: 'Congés', share: 'Partager', settings: 'Réglages', help: 'Aide', dispo: 'Disponibilités', alerts: 'Alertes', backups: 'Sauvegardes', frais: 'Frais km et linge' };
       h = S.more
         ? '<div class="hdr-l"><button class="back" data-act="more-back">' + ic('left') + ' Plus</button><h1 class="sub">' + titles[S.more] + '</h1></div>'
         : '<div class="hdr-l"><h1>Plus</h1></div>';
@@ -1806,7 +1886,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var nav = $('#nav');
     if (S.role !== 'admin') { nav.innerHTML = ''; nav.hidden = true; return; }
     nav.hidden = false;
-    var todo = OB.fail.length + ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length : (S.boot.conflictsN || 0));
+    var todo = OB.fail.length + ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + [S.offs, S.tasksOff, S.notes, S.late, S.adds, S.lieux, S.dist].reduce(function (n, l) { return n + (l || []).length; }, 0) : (S.boot.conflictsN || 0));
     var items = [['agenda', 'cal', 'Agenda'], ['list', 'rows', 'Liste'], ['coach', 'users', 'Coachés'], ['todo', 'inbox', 'À traiter'], ['more', 'more', 'Plus']];
     nav.innerHTML = items.map(function (x) {
       return '<button data-act="tab" data-t="' + x[0] + '" class="' + (S.tab === x[0] ? 'on' : '') + '">' + ic(x[1]) +
@@ -1878,6 +1958,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       bits.push('séance fixe' + (r && r.count ? ' · pack ' + packText(r) : ''));
     } else if (lab) bits.push(lab);
     if (e.l && !(/human project/i.test(e.l) && /human/i.test(lab || ''))) bits.push(e.l);
+    else if (!e.l && e.lp && e.lp !== '-' && normQ(lab || '').indexOf(normQ(e.lp)) < 0) bits.push(e.lp); // v1.10 : lieu du trajet
+    if (e.lq) bits.push('lieu à préciser');
     if (S.role === 'admin' && mgShort(e)) bits.push(mgShort(e));
     return bits.join(' · ');
   }
@@ -1911,9 +1993,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
           '<span class="it-b"><span class="it-n">' + (e.k === 'session' ? ic('rep', 'mini') : '') + (e.pv ? ic('inbox', 'mini') : '') + esc(dispT(e)) + (e.al !== undefined && S.role === 'admin' ? ic('bell', 'mini al-i') : '') + '</span><span class="it-s">' + (e.pv ? 'À valider · ' : '') + esc(itemSub(e)) + '</span></span>' +
           (conf ? '<span class="flag" title="Chevauchement">' + ic('warn') + '</span>' : '') +
           (offF ? '<span class="flag" title="Pendant tes congés : à traiter">' + ic('sun') + '</span>' : '') +
+          (S.role === 'admin' && e.lq ? '<span class="flag" title="Lieu à préciser">' + ic('pin') + '</span>' : '') +
           (S.role === 'admin' && e.todo !== undefined ? '<span class="flag nf" title="À traiter">' + ic('inbox') + '</span>' : '') + '</button>';
       });
       h += list ? '<div class="wl-items">' + list + '</div>' : '<div class="wl-empty">Rien de prévu</div>';
+      h += trjBand(ds);
       h += '</section>';
     });
     return h + '</div>';
@@ -2169,11 +2253,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var head = '<div class="tl-head" style="' + cols + '"><div></div>' + days.map(function (ds, i) {
       return '<button class="tl-dh' + (ds === t ? ' tod' : '') + (all[i].off ? ' off' : '') + '" data-act="pick-day" data-d="' + ds + '"><span>' + JOURS_C[wd(ds)] + '</span><b>' + (+ds.slice(8, 10)) + '</b></button>';
     }).join('') + '</div>';
-    var hasAd = all.some(function (it) { return it.allday.length || it.tasks.length || it.off; });
+    var bands = days.map(function (ds) { return trjBand(ds, days.length > 1); }), hasAd = bands.some(Boolean) || all.some(function (it) { return it.allday.length || it.tasks.length || it.off; });
     var ad = '';
     if (hasAd) {
-      ad = '<div class="tl-ad" style="' + cols + '"><div class="tl-gut">jour</div>' + all.map(function (it) {
-        var x = '';
+      ad = '<div class="tl-ad" style="' + cols + '"><div class="tl-gut">jour</div>' + all.map(function (it, i) {
+        var x = bands[i];
         if (it.off) x += '<div class="chip off">' + ic('sun') + esc(it.off) + '</div>';
         it.allday.forEach(function (e) { if (e.k === 'off' || (it.off && e.t === it.off)) return; x += '<button class="chip' + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' + (e.pv ? ic('inbox', 'mini') + ' ' : '') + esc(e.t) + '</button>'; });
         it.tasks.forEach(function (k) { x += taskRow(k); });
@@ -2205,7 +2289,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         col += '<button class="tl-ev k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + (e.e < now ? ' done' : '') + (ht < 34 ? ' short' : '') + '" data-act="ev" data-k="' + reg(e) + '" ' +
           'style="top:' + top + 'px;height:' + ht + 'px;left:calc(' + (x.col / x.n * 100) + '% + 1px);width:calc(' + (100 / x.n) + '% - 3px);--c:' + esc(evColor(e)) + '">' +
           '<span class="tl-et">' + e.s.slice(11) + (e.pv ? ' ' + ic('inbox', 'mini') + ' à valider' : '') + (conf ? ' ' + ic('warn', 'mini') : '') + (offF ? ' ' + ic('sun', 'mini') : '') + (e.k === 'session' ? ' ' + ic('rep', 'mini') : '') +
-          (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + (S.role === 'admin' && e.al !== undefined ? ' ' + ic('bell', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
+          (S.role === 'admin' && e.lq ? ' ' + ic('pin', 'mini') : '') + (S.role === 'admin' && e.todo !== undefined ? ' ' + ic('inbox', 'mini') : '') + (S.role === 'admin' && e.al !== undefined ? ' ' + ic('bell', 'mini') : '') + '</span><span class="tl-en">' + esc(dispT(e)) + '</span>' +
           (ht >= 52 && e.l ? '<span class="tl-el">' + esc(e.l) + '</span>' : '') + '</button>';
         if (S.role === 'admin' && e.mgb && x.sm > h0 * 60) {
           var mbs = Math.max(x.sm - e.mgb, h0 * 60), mbh = (x.sm - mbs) * hpx / 60;
@@ -2278,6 +2362,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   }
   function openSheet(html, opts) {
     opts = opts || {};
+    S.trj = '';
     var w = $('#sheet');
     w.innerHTML = '<div class="sheet-bg" data-act="sheet-close"></div><div class="sheet' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true">' + html + '</div>';
     w.hidden = false;
@@ -2293,6 +2378,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     document.body.classList.remove('sheet-open');
     sheetStack = [];
     S.sev = [];
+    S.trj = '';
     D = null;
   }
   function sheetHead(title, sub) {
@@ -2334,6 +2420,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.role === 'share' && e.mine) dl += '<div class="note' + (e.pv ? ' todo' : '') + '">' + ic(e.pv ? 'inbox' : 'check') + '<div><b>' + (e.pv ? 'En attente' : 'Validé') + '</b> · ' +
       (e.pv ? 'tu l\'as ajouté, ' + esc((S.boot && S.boot.owner) || 'Max') + ' doit le valider. Tu peux encore le retirer.' : 'tu l\'as ajouté, ' + esc((S.boot && S.boot.owner) || 'Max') + ' l\'a validé.') + '</div></div>';
     if (e.l) dl += '<div class="row">' + ic('pin') + '<a href="https://maps.google.com/?q=' + encodeURIComponent(e.l) + '" target="_blank" rel="noopener">' + esc(e.l) + '</a></div>';
+    if (fr() && e.lq) dl += '<div class="note warn">' + ic('pin') + '<div><b>Lieu à préciser</b> pour les frais km' + (e.l ? ' : « ' + esc(e.l) + ' » n\'est pas dans tes points de chute' : '') + '.<br><button class="link" data-act="lieu-open" data-k="' + regS(e) + '">Choisir le lieu</button></div></div>';
+    else if (fr() && e.lp) dl += '<div class="row">' + ic('car') + '<span>' + (e.lp === '-' ? 'Pas compté dans les trajets' : 'Trajet : ' + esc(e.lp)) + ' <span class="mut">(' + esc(TRJ_SRC[e.ls] || '') + ')</span> · <button class="link" data-act="lieu-open" data-k="' + regS(e) + '">Changer</button></span></div>';
     var c = e.cid ? coachee(e.cid) : null;
     if (c) {
       dl += '<div class="row">' + ic('users') + '<button class="link" data-act="coach-open" data-id="' + esc(c.id) + '">' + esc(cName(c)) + '</button>' +
@@ -2396,6 +2484,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }
     if (S.role === 'admin' && !e.pv && !e.ad && e.k !== 'off' && e.e > nowP()) a += abtn('al-open', k, 'bell', e.al === undefined ? 'Alerte' : 'Alerte : ' + alLabel(+e.al).toLowerCase());
     if (S.role === 'admin' && e.ro && !e.ad) a += abtn('mg-open', k, 'clock', 'Marges avant / après');
+    if (fr() && !e.pv && e.k !== 'off' && !e.lp && !e.lq && (e.ad ? e.sd : e.s.slice(0, 10)) >= fr().start) a += abtn('lieu-open', k, 'car', 'Compter dans les trajets');
     if (S.role === 'admin' && !e.pv && e.k !== 'off' && e.todo === undefined) a += abtn('todo-open', k, 'inbox', 'À traiter, avec une note');
     if (S.role === 'admin' && !e.pv && e.app && !e.ro && !e.iv) { // v1.8 : une séance envoyée au coaché reste dans Google Agenda
       var toG = e.c === 'app', all = e.k === 'session' ? ' (toutes les séances à venir)' : '';
@@ -2844,7 +2933,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     } else {
       h += '<label>Précision (facultatif)<input data-f="title" value="' + esc(D.title) + '" placeholder="Bilan, test VMA…"></label>';
     }
-    if (t === 'coaching') h += lieuPicker('location', draftLieu(t), { label: 'Lieu', f: 'location' });
+    var pro = !!fr() && t !== 'coaching' && fr().types.indexOf(t) >= 0; // v1.10 : types de travail (réunion, IPMS, CREPS…)
+    if (t === 'coaching') h += lieuPicker('location', draftLieu(t), { label: fr() ? 'Lieu (sert aux frais km)' : 'Lieu', f: 'location' });
+    else if (pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu (sert aux frais km)', none: 'Aucun', f: 'location' });
     // dates
     var td = today(), chips = '';
     if (t === 'tache') chips += '<button type="button" class="chip' + (!D.date ? ' on' : '') + '" data-act="d-date" data-v="">Sans date</button>';
@@ -2912,9 +3003,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         '<small class="mut">' + (gg ? 'Dans ton agenda Google « ' + esc(gcalLabel(t)) + ' »' : 'Non coché : gardé dans l\'appli seulement') + '</small></label>';
     }
     if (t !== 'tache' && t !== 'off') {
-      h += '<button type="button" class="link more-t" data-act="d-more">' + (D.more ? 'Moins de détails' : t === 'coaching' ? 'Couleur…' : 'Lieu, couleur…') + '</button>';
-      if (D.more || (t !== 'coaching' && D.location) || D.color) {
-        if (t !== 'coaching') h += lieuPicker('location', draftLieu(t), { label: 'Lieu', none: 'Aucun', f: 'location' });
+      h += '<button type="button" class="link more-t" data-act="d-more">' + (D.more ? 'Moins de détails' : t === 'coaching' || pro ? 'Couleur…' : 'Lieu, couleur…') + '</button>';
+      if (D.more || (t !== 'coaching' && !pro && D.location) || D.color) {
+        if (t !== 'coaching' && !pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu', none: 'Aucun', f: 'location' });
         var dc = t === 'coaching' && D.coachee ? coachColor(coachee(D.coachee)) : typeColor(typeById(t)) || ((calById((typeById(t) || {}).cal) || {}).color || '');
         h += '<div class="lbl">Couleur</div>' + colorPicker('color', D.color, { none: 'Couleur par défaut', noneColor: dc });
       }
@@ -3369,6 +3460,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         if (x.task) return '<div class="lt">' + taskRow(e) + '</div>';
         var sub = [ci.label];
         if (e.l && !(/human project/i.test(e.l) && /human/i.test(ci.label))) sub.push(e.l);
+        if (e.lq) sub.push('lieu à préciser');
         if (S.role === 'admin' && mgShort(e)) sub.push(mgShort(e));
         return '<button class="it k-' + esc(e.k || 'x') + (e.ro ? ' ro' : '') + (e.pv ? ' pv' : '') + (e.pend ? ' pend' : '') + (!x.ad && e.e < nowP() ? ' done' : '') + (x.ad ? ' ad' : '') + '" data-act="ev" data-k="' + reg(e) + '" style="--c:' + esc(evColor(e)) + '">' +
           (x.ad ? '<span class="it-t">Journée</span>' : '<span class="it-t"><b>' + e.s.slice(11) + '</b><small>' + e.e.slice(11) + '</small></span>') +
@@ -3478,9 +3570,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     })
       .catch(function (e) { S.loadingConf = false; toast(e.message, 'err'); });
   }
-  function useConflicts(r) { S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || []; }
+  function useConflicts(r) { S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || []; S.lieux = r.lieux || []; S.dist = r.dist || []; }
   function todoCount() {
-    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length;
+    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length + (S.lieux || []).length + (S.dist || []).length;
   }
   function renderTodo() {
     var pend = S.boot.pending || [], h = '<div class="pad">';
@@ -3488,6 +3580,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<p class="mut small">Google n\'a pas pris ces modifications : ton planning est resté comme avant. Réessaie, ou abandonne-les.</p>' + OB.fail.map(failCard).join('') + '</section>';
     var adds = S.adds || []; // v1.9 : ajouts d'un lien « peut ajouter », à valider
     if (adds.length) h += '<section class="card" id="todo-adds"><header><h3>' + ic('users') + ' Ajouts à valider</h3><span class="mut">' + adds.length + '</span></header>' + adds.map(addCard).join('') + '</section>';
+    h += lieuxSection(); // v1.10
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
     if (!S.conflicts || (S.confStale && !OB.q.length)) loadConflicts();
@@ -3643,11 +3736,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (S.more === 'dispo') return renderDispo();
     if (S.more === 'alerts') return renderAlerts();
     if (S.more === 'backups') return renderBackups();
+    if (S.more === 'frais') return renderFrais();
     var b = S.boot, calLink = 'https://calendar.google.com/calendar/r' + (st().primaryCal ? '?authuser=' + encodeURIComponent(st().primaryCal) : '');
     function item(page, icon, title, sub) { return '<button class="mi" data-act="more-go" data-p="' + page + '">' + ic(icon) + '<span><b>' + title + '</b><small>' + sub + '</small></span>' + ic('right', 'chev') + '</button>'; }
     return '<div class="pad"><div class="menu">' +
       item('tasks', 'list', 'Tâches', 'Tes tâches Google, récurrentes ou non') +
       item('off', 'sun', 'Congés', 'Marque une période : ses séances arrivent dans « À traiter »') +
+      (fr() ? item('frais', 'car', 'Frais km et linge', 'Compteur par véhicule, tableau pour le comptable') : '') +
       item('dispo', 'clock', 'Disponibilités', 'Semaine type, semaines ajustées, jours off') +
       item('alerts', 'bell', 'Alertes', 'Notifications sur ce téléphone, tâches du jour') +
       item('backups', 'cloud', 'Sauvegardes', 'Chaque nuit dans ton Drive : données et code') +
@@ -4008,8 +4103,394 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<li><b>Disponibilités</b> (menu Plus) : une semaine type, puis chaque semaine peut être ajustée (autres plages, jour off). Un jour off envoie ses séances dans « À traiter ».</li>' +
       '<li><b>Tâches</b> qui tombent un jour férié ou de congés : dans « À traiter », à reporter au premier jour libre, au lendemain ou à une autre date (ou à garder).</li>' +
       '<li><b>À traiter, avec une note</b> (fiche d\'un créneau) : le créneau reste à sa place et attend dans « À traiter » jusqu\'à « Traité ».</li></ul></section>' +
+      (fr() ? '<section class="card"><h3>Frais km et linge</h3><ul>' +
+      '<li>Chaque créneau de travail a un <b>lieu</b>. S\'il manque, il attend dans « À traiter » : un choix vaut pour toutes les séances du coaché, tous les cours du même nom ou un seul créneau.</li>' +
+      '<li>Le <b>trajet du jour</b> s\'affiche sous la journée : départ et retour à la maison, lieux dans l\'ordre. Touche-le pour passer en Jumpy, dire que tu es rentré entre deux ou qu\'il n\'y a pas eu de trajet.</li>' +
+      '<li>Chaque nuit, les jours passés sont écrits dans ton <b>fichier de l\'année</b>, où se calculent km, linge et repas. Une ligne que tu y corriges à la main n\'est plus modifiée.</li>' +
+      '<li>Plus › Frais km et linge : <b>compteur de chaque véhicule</b> (mois et depuis le 1er janvier), distances, points de chute.</li>' +
+      '<li><b>Pour le comptable</b>, en bas de la même page : un PDF d\'une page par année, avec les km par véhicule, le linge et les repas au forfait.</li></ul></section>' : '') +
       '<section class="card"><h3>Google Agenda et l\'appli</h3><p>Tout ce qui est dans ton Google Agenda (Human, IPMS, rendez-vous…) s\'affiche ici. L\'inverse se fait au cas par cas : à la création, coche <b>« Aussi dans Google Agenda »</b> pour l\'y écrire ; sinon le créneau reste dans l\'appli seulement (rangé dans ta feuille « Mon Planning — données »). Le réglage par défaut de chaque type est dans Réglages. Un créneau créé ici peut changer de côté depuis sa fiche ; pour une séance fixe, toutes les séances à venir du rythme suivent.</p>' +
       '<p class="mut">Une séance fixe supprimée directement dans Google Agenda n\'est pas recréée.</p></section></div>';
+  }
+
+  // ------------------------------------------------------------------ frais km (v1.10)
+  /* Chaque créneau de travail a un lieu (e.lp ; e.lq = à préciser, e.ls = d'où vient le lieu) ; semaine.frais = trajet de chaque jour,
+   * calculé par le serveur : st (étapes), km, v (véhicule), a / b (heures), q (lieux à préciser), dm (distances manquantes), gp (plus grand trou),
+   * hm (retour maison choisi), sk (pas de trajet). Les choix s'affichent tout de suite et partent derrière, comme le reste (v1.9.3). */
+  var TRJ_SRC = { one: 'choisi pour ce créneau', lieu: 'lieu du créneau', loc: 'lieu du créneau', coach: 'toutes ses séances', title: 'tous ceux de ce nom', type: 'lieu du type', cal: 'tout l\'agenda' };
+  function fr() { return S.role === 'admin' && S.boot && S.boot.frais ? S.boot.frais : null; }
+  function kmTxt(n) { return (Math.round(n * 10) / 10).toLocaleString('fr-FR') + ' km'; }
+  function kmOf(a, b) { var m = fr() ? fr().km || {} : {}, k = a < b ? a + '|' + b : b + '|' + a; return m[k]; }
+  function trjWeek(ds) { var w = weekData(ds); return fr() && w && w.frais ? w.frais[ds] || null : null; }
+  function trjData(ds) { return trjWeek(ds) || (S.frp && S.frp.days && S.frp.days[ds]) || null; }
+  function trjKo(x) { return !x.pend && (x.q > 0 || (x.dm && x.dm.length > 0)); }
+  function trjState(x) {
+    return x.pend ? 'calcul…' : x.sk ? 'pas de trajet' : x.q ? plural(x.q, 'lieu à préciser', 'lieux à préciser') : x.dm && x.dm.length ? 'distance à compléter' : x.km === null ? '' : kmTxt(x.km);
+  }
+  // Bandeau d'un jour : « Human → CREPS · 72 km · Tonale » ; orange s'il manque un lieu ou une distance.
+  function trjBand(ds, short) {
+    var x = trjWeek(ds);
+    if (!x || (!x.st.length && !x.sk && !x.pend)) return '';
+    var ko = trjKo(x), txt = trjState(x), way = x.st.join(' → ');
+    return '<button class="' + (short ? 'chip ' : '') + 'trj' + (ko ? ' ko' : '') + (x.pend ? ' pend' : '') + '" data-act="trj-open" data-d="' + ds + '" title="' + esc('Trajet : ' + (way ? way + ' · ' : '') + txt) + '">' + ic(ko ? 'warn' : 'car', 'mini') +
+      (short ? '<span>' + esc(ko ? (x.q ? 'lieu ?' : 'km ?') : txt) + (x.st.length && x.v !== fr().veh ? ' · ' + esc(x.v) : '') + '</span>'
+        : '<span class="tj-w">' + esc(way || 'Trajet') + '</span><b>' + esc(txt) + '</b>' + (x.st.length ? '<small' + (x.v !== fr().veh ? ' class="alt"' : '') + '>' + esc(x.v) + '</small>' : '')) + '</button>';
+  }
+  function frAll(f) { // chaque créneau chargé (semaines, Liste)
+    Object.keys(S.weeks).forEach(function (k) { (S.weeks[k].events || []).forEach(function (e) { f(e, S.weeks[k], k); }); });
+    if (S.list && S.list.events) S.list.events.forEach(function (e) { f(e, null, ''); });
+  }
+  function trjEvents(ds) {
+    var w = weekData(ds), all = ((w && w.events) || []).filter(function (e) {
+      return e.ad ? e.sd <= ds && ds < e.ed && (e.lp || e.lq) : e.s.slice(0, 10) === ds && e.k !== 'off' && !e.pv;
+    }).sort(function (a, b) { return (a.s || '') < (b.s || '') ? -1 : 1; });
+    return { on: all.filter(function (e) { return e.lp || e.lq; }), off: all.filter(function (e) { return !e.lp && !e.lq; }), ok: !!w };
+  }
+
+  // Fiche d'un jour : étapes, véhicule, retour maison entre deux, pas de trajet, lieux de ses créneaux.
+  function openTrajet(ds) {
+    var f = fr(), x = trjData(ds), E = trjEvents(ds);
+    if (!f) return;
+    if (!E.ok) loadWeek(ds).then(function () { if (S.trj === ds && $('.tj-sheet')) openTrajet(ds); }).catch(function () { });
+    x = x || { st: [], km: 0, v: f.veh, a: '', b: '', q: 0, dm: [], hm: '', gp: 0 };
+    var file = S.frp && S.frp.file ? S.frp.file[ds] : null;
+    var h = '<div class="tj-sheet">' + sheetHead('Trajet du ' + fDL(ds), (x.a ? 'Sur place de ' + esc(x.a) + ' à ' + esc(x.b) : ''));
+    if (x.st.length) {
+      var seq = ['Maison'].concat(x.st, ['Maison']);
+      h += '<div class="tj-seq">' + seq.map(function (n, i) {
+        var k = i ? kmOf(seq[i - 1], n) : null, bad = n === 'À préciser';
+        return (i ? '<i' + (k === undefined && !bad && seq[i - 1] !== 'À préciser' ? ' class="ko"' : '') + '>' + (k === undefined ? '?' : (Math.round(k * 10) / 10).toLocaleString('fr-FR')) + '</i>' : '') + '<span' + (bad ? ' class="ko"' : '') + '>' + esc(n) + '</span>';
+      }).join('') + '<b>' + esc(trjState(x)) + '</b></div>';
+    } else h += '<p class="mut">' + (x.pend ? 'Calcul…' : x.sk ? 'Pas de trajet ce jour-là.' : 'Aucun trajet prévu.') + '</p>';
+    (x.dm || []).forEach(function (p) { h += kmForm(p[0], p[1]); });
+    if (x.st.length) h += '<div class="lbl">Véhicule</div><div class="segl">' + f.vehs.map(function (v) { return '<button type="button" class="' + (x.v === v ? 'on' : '') + '" data-act="trj-v" data-d="' + ds + '" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>';
+    var mid = x.st.indexOf('Maison') >= 0;
+    if (x.st.length && (mid || x.hm !== '' || x.gp >= 60)) h += '<label class="check"><input type="checkbox" data-trj="home" data-d="' + ds + '"' + (mid ? ' checked' : '') + '><span>Rentré à la maison entre deux' + (x.gp ? '<small class="mut">Plus grand trou de la journée : ' + fDur(x.gp) + '</small>' : '') + '</span></label>';
+    if (x.st.length || x.sk) h += '<label class="check"><input type="checkbox" data-trj="skip" data-d="' + ds + '"' + (x.sk ? ' checked' : '') + '><span>Pas de trajet ce jour-là</span></label>';
+    var row = function (e) {
+      return '<button type="button" class="tj-e' + (e.lq ? ' ko' : '') + '" data-act="lieu-open" data-k="' + regS(e) + '"><b>' + (e.ad ? 'Journée' : e.s.slice(11)) + '</b><span>' + esc(dispT(e)) + '</span><small>' + esc(e.lq ? 'lieu à préciser' : e.lp === '-' ? 'pas de trajet' : e.lp || 'pas compté') + '</small></button>';
+    };
+    if (!E.ok) h += '<p class="mut small"><span class="spin dark"></span>Lecture des créneaux…</p>';
+    if (E.on.length) h += '<div class="lbl">Créneaux comptés (touche pour changer le lieu)</div><div class="tj-l">' + E.on.map(row).join('') + '</div>';
+    if (E.off.length) h += '<details class="tj-o"><summary class="mut small">' + plural(E.off.length, 'créneau pas compté', 'créneaux pas comptés') + '</summary><div class="tj-l">' + E.off.map(row).join('') + '</div></details>';
+    if (file && file.hand) h += '<div class="note">' + ic('edit') + '<div>Ligne corrigée à la main dans le fichier : ' + esc((file.st.join(' → ') || 'pas de trajet') + (file.km ? ' · ' + file.km + ' km' : '') + (file.v ? ' · ' + file.v : '')) + '. L\'appli n\'y touche plus.<br><button type="button" class="link" data-act="trj-reset" data-d="' + ds + '">La remettre en automatique</button></div></div>';
+    h += '<p class="mut small">' + (ds < today() ? 'Un changement passe dans le fichier dans l\'heure.' : 'Le fichier se remplit la nuit suivante.') + ' <a class="link" href="' + esc(f.url) + '" target="_blank" rel="noopener">Ouvrir le fichier</a></p></div>';
+    openSheet(h);
+    S.trj = ds;
+  }
+  function kmForm(a, b, sub) {
+    return '<form class="tj-km" data-form="trjkm" data-a="' + esc(a) + '" data-b="' + esc(b) + '"><span><b>' + esc(a) + ' ↔ ' + esc(b) + '</b><small class="mut">' + esc(sub || 'Distance aller simple, à compléter') + '</small></span>' +
+      '<input type="number" name="km" min="0.1" max="1999" step="0.1" inputmode="decimal" required aria-label="Km aller"> km <button class="btn sm primary" type="submit">OK</button></form>';
+  }
+  // Un choix sur un jour : affiché tout de suite, envoyé derrière.
+  function trjGo(ds, p, msg) {
+    var L = [], w = weekData(ds);
+    if (w && w.frais && w.frais[ds]) L.push([w.frais, w.frais[ds]]);
+    if (S.frp && S.frp.days && S.frp.days[ds]) L.push([S.frp.days, S.frp.days[ds]]);
+    L.forEach(function (o) {
+      var n = JSON.parse(JSON.stringify(o[1]));
+      if (p.v !== undefined) n.v = p.v;
+      if (p.home !== undefined) { n.hm = p.home; n.pend = 1; }
+      if (p.skip !== undefined) { n.sk = p.skip ? 1 : 0; n.pend = 1; if (p.skip) { n.pend = 0; n.st = []; n.q = 0; n.dm = []; n.km = 0; } }
+      o[0][ds] = n;
+    });
+    var body = { d: ds };
+    Object.keys(p).forEach(function (k) { body[k] = p[k]; });
+    queue({ a: 'setTrajet', p: body, lbl: 'Trajet du ' + fD(ds) + ' : ' + msg.toLowerCase(), wk: [weekKey(ds)], undo: function () { L.forEach(function (o) { o[0][ds] = o[1]; }); } });
+    toast(msg); render();
+  }
+
+  // ---- Lieu d'un créneau
+  function lieuScopes(e) { // la portée la plus utile d'abord
+    var c = e.cid ? coachee(e.cid) : null, cal = calById(e.c) || {}, out = [], own = own0(fr().cals, e.c), wr = !e.ro && e.l && (e.ls === 'lieu' || e.ls === 'loc' || e.lq || (!e.lp && !e.lq));
+    if (wr) out.push(['loc', 'Partout où le lieu écrit est « ' + e.l + ' »', 'Tous tes agendas']);
+    else if (c) out.push(['coach', 'Toutes les séances de ' + c.prenom, 'Noté aussi dans sa fiche']);
+    else {
+      out.push(['title', 'Tous les « ' + dispT(e) + ' »', e.ro ? 'Agenda ' + (cal.label || '') + ', toutes les semaines' : 'Tous tes agendas, toutes les semaines']);
+      if (e.ro && own) out.push(['cal', 'Tout l\'agenda ' + (cal.label || ''), 'Sauf les cours réglés à part']);
+    }
+    out.push(['one', 'Seulement ce créneau', cap(e.ad ? fDL(e.sd) : fDT(e.s))]);
+    return out;
+  }
+  function own0(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function openLieu(e, pre) {
+    var f = fr(), k = regS(e), sc = lieuScopes(e), cur = pre || (e.lq ? '' : e.lp || ''), def = e.ls === 'one' || e.ls === 'cal' || e.ls === 'lieu' || (!e.lp && !e.lq) ? 'one' : sc[0][0], back = S.trj && $('.tj-sheet') ? S.trj : '';
+    if (!f) return;
+    var chip = function (v, l, cls) { return '<button type="button" class="chip' + (cls || '') + (cur === v ? ' on' : '') + '" data-act="lieu-p" data-v="' + esc(v) + '">' + esc(l) + '</button>'; };
+    var h = sheetHead('Où ?', esc(dispT(e)) + ' · ' + esc(e.ad ? fD(e.sd) : fDT(e.s)));
+    h += '<form class="form" data-form="lieu" data-k="' + k + '" data-back="' + back + '"><div class="chips lp2">' + f.lieux.map(function (n) { return chip(n, n); }).join('') + chip('-', 'Pas de trajet') +
+      '<button type="button" class="chip ghost" data-act="pt-new" data-k="' + k + '">' + ic('plus', 'mini') + ' Nouveau lieu</button></div><input type="hidden" name="p" value="' + esc(cur) + '">' +
+      (e.l && e.lq ? '<p class="mut small">Lieu écrit sur le créneau : « ' + esc(e.l) + ' », pas dans ta liste.</p>' : '') +
+      '<fieldset class="radios"><legend>Appliquer à</legend>' + sc.map(function (x) {
+        return '<label><input type="radio" name="scope" value="' + x[0] + '"' + (x[0] === def ? ' checked' : '') + '><span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></label>';
+      }).join('') + '</fieldset><p class="mut small">Sert aux frais km. Rien ne change dans Google Agenda.</p>' +
+      '<div class="sh-foot">' + (e.ls === 'one' ? '<button type="button" class="btn ghost" data-act="lieu-del" data-k="' + k + '">Retirer mon choix</button>' : '') + '<button class="btn primary" type="submit"' + (cur ? '' : ' disabled') + '>Enregistrer</button></div></form>';
+    openSheet(h);
+    if (back) S.trj = back;
+  }
+  function lieuName(p) { return p === '-' ? 'pas de trajet' : p; }
+  function lieuKeyP(s) { return normQ(s).replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function lieuGo(e, scope, p, cids) {
+    var c = e.cid ? coachee(e.cid) : null, kt = lieuKeyP(e.t), kl = lieuKeyP(e.l || ''), wks = {}, old = [], st0 = S.lieux;
+    var same = function (x) {
+      if (scope === 'one') return x.c === e.c && x.i === e.i;
+      if (x.ls === 'one') return false;
+      if (scope === 'coach') return !!x.cid && (cids ? cids.indexOf(x.cid) >= 0 : x.cid === e.cid) && !(x.l && !x.ro);
+      if (scope === 'cal') return x.c === e.c && (x.lq || x.ls === 'cal');
+      if (scope === 'loc') return !x.ro && !!x.l && lieuKeyP(x.l) === kl;
+      return lieuKeyP(x.t) === kt && (e.ro ? x.c === e.c : !x.ro) && !x.cid && !(x.l && !x.ro);
+    };
+    frAll(function (x, w, k) {
+      if (!same(x) || (x.ad ? x.sd : x.s.slice(0, 10)) < fr().start) return;
+      old.push([x, x.lp, x.lq, x.ls]);
+      if (p) { x.lp = p; delete x.lq; x.ls = scope; } else { delete x.lp; delete x.ls; }
+      if (w) { wks[k] = 1; var d = x.ad ? x.sd : x.s.slice(0, 10); if (w.frais) { w.frais[d] = w.frais[d] || { st: [], km: null, v: fr().veh, a: '', b: '', q: 0, dm: [], hm: '', gp: 0 }; w.frais[d].pend = 1; } }
+    });
+    if (S.lieux) S.lieux = S.lieux.filter(function (x) { return !(scope === 'one' ? x.n === 1 && x.c === e.c && x.i === e.i : scope === 'coach' ? x.scope === 'coach' && (cids ? cids.indexOf(x.cid) >= 0 : x.cid === e.cid) : scope === 'cal' ? x.c === e.c : scope === 'loc' ? x.scope === 'loc' && lieuKeyP(x.l) === kl : x.scope === 'title' && lieuKeyP(x.t) === kt && !!x.ro === !!e.ro); });
+    todoCount();
+    var who = cids ? 'les séances de ' + plural(cids.length, 'coaché') : scope === 'coach' && c ? 'toutes les séances de ' + c.prenom : scope === 'title' ? 'tous les « ' + dispT(e) + ' »' : scope === 'cal' ? 'tout l\'agenda ' + ((calById(e.c) || {}).label || '') : scope === 'loc' ? '« ' + e.l + ' »' : dispT(e) + ' · ' + (e.ad ? fD(e.sd) : fDT(e.s));
+    queue({ a: 'setLieu', p: { scope: scope, p: p, c: e.c, i: e.i, t: e.t, s: e.ad ? e.sd + 'T00:00' : e.s, l: e.l || '', cid: e.cid || '', cids: cids, ro: !!e.ro }, lbl: 'Lieu : ' + who + (p ? ' → ' + lieuName(p) : ' (choix retiré)'), wk: Object.keys(wks),
+      undo: function () { old.forEach(function (o) { ['lp', 'lq', 'ls'].forEach(function (k, i) { if (o[i + 1] === undefined) delete o[0][k]; else o[0][k] = o[i + 1]; }); }); S.lieux = st0; todoCount(); Object.keys(wks).forEach(function (k) { if (S.weeks[k]) S.weeks[k].stale = true; }); } });
+    toast(p ? cap(lieuName(p)) + ' : ' + who : 'Choix retiré'); render();
+  }
+
+  // ---- À traiter : lieux à préciser, distances à compléter
+  function lieuLikely(x) {
+    var f = fr(), ip = f.lieux.filter(function (n) { return /ipms/i.test(n); }), isIp = /ipms/i.test(((calById(x.c) || {}).label || '') + ' ' + (x.ro ? '' : x.t) + ' ' + ((typeById(x.ty) || {}).label || ''));
+    var l = isIp ? ip.concat([x.sug]) : x.cid ? [x.sug, 'Human', 'Maison'] : [x.sug, 'Human'].concat(ip);
+    return uniq(l).filter(function (n) { return f.lieux.indexOf(n) >= 0; }).slice(0, 3);
+  }
+  function lieuCard(x) {
+    var c = x.cid ? coachee(x.cid) : null, cal = calById(x.c), e = { c: x.c, i: x.i, t: x.t, l: x.l, cid: x.cid, ro: x.ro, ty: x.ty, lq: 1 };
+    if (x.ad) { e.ad = true; e.sd = x.s.slice(0, 10); e.ed = addDays(e.sd, 1); } else { e.s = x.s; e.e = x.e; }
+    var k = reg(e), day = fD(x.s.slice(0, 10));
+    var when = x.n < 2 ? (x.ad ? day : fDT(x.s)) : x.n + ' créneaux' + (x.old === x.n ? ' passés' : x.old ? ' (' + plural(x.old, 'passé') + ')' : ' à venir') + ', dès ' + day;
+    return '<div class="pcard" style="--c:' + esc(c ? coachColor(c) : cal ? cal.color : '#888') + '"><div class="pc-h"><i class="dot"></i><div><b>' + esc(dispT(x)) + '</b>' +
+      '<span class="mut">' + esc(when) + (cal && x.ro ? ' · ' + esc(cal.label) : '') + '</span>' +
+      (x.l ? '<span class="mut">Lieu écrit : « ' + esc(x.l) + ' »</span>' : '') + '</div></div><div class="pc-a lc">' +
+      lieuLikely(x).map(function (n, i) { return '<button class="btn sm' + (n === x.sug && !i ? ' primary' : '') + '" data-act="lieu-set" data-k="' + k + '" data-sc="' + x.scope + '" data-v="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') +
+      '<button class="btn sm" data-act="lieu-set" data-k="' + k + '" data-sc="' + x.scope + '" data-v="-">Pas de trajet</button><button class="btn sm ghost" data-act="lieu-open" data-k="' + k + '">Autre…</button></div></div>';
+  }
+  function allCoach(L) { // plusieurs coachés sans lieu : tous au même endroit en une fois
+    var n = L.filter(function (x) { return x.scope === 'coach'; }).length;
+    if (n < 2) return '';
+    return '<div class="note lc-all"><div><b>' + n + ' coachés sans lieu.</b> Tous au même endroit ?<div class="pc-a lc">' + ['Human', 'Maison'].filter(function (x) { return fr().lieux.indexOf(x) >= 0; }).map(function (x) { return '<button class="btn sm" data-act="lieu-all" data-v="' + esc(x) + '">Tous : ' + esc(x) + '</button>'; }).join('') + '</div></div></div>';
+  }
+  function lieuxSection() {
+    var L = S.lieux || [], K = S.dist || [];
+    if (!fr() || !S.conflicts || (!L.length && !K.length)) return '';
+    return '<section class="card" id="todo-lieux"><header><h3>' + ic('car') + ' Lieux à préciser</h3><span class="mut">' + (L.length + K.length) + '</span></header>' +
+      '<p class="mut small">Pour les frais km. Ton choix vaut pour tous les créneaux du groupe, « Autre… » pour un seul.</p>' + allCoach(L) + L.map(lieuCard).join('') +
+      K.map(function (x) { return kmForm(x.a, x.b, 'Aller simple, pour ' + plural(x.n, 'trajet') + ', dès ' + fD(x.d)); }).join('') + '</section>';
+  }
+
+  // ---- Compteur par véhicule et tableau du comptable : l'année entière, lue dans le fichier (S.fra[année])
+  // Un mois du fichier : 0 jours, 1 km Tonale, 2 km Jumpy, 3 à 8 pièces de linge, 9 linge €, 10 midis, 11 soirs, 12 repas €.
+  function n0(v) { return (Math.round(v * 10) / 10).toLocaleString('fr-FR'); }
+  function n2(v) { return (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function anTot(A) { return A.m.reduce(function (t, r) { return r.map(function (v, i) { return (t[i] || 0) + v; }); }, []); }
+  function ikOf(A, i, km) { // barème kilométrique d'un véhicule pour l'année
+    var v = A.veh[i], b;
+    if (!km) return 0;
+    if (v.g === 'CTTE') return 'pas de barème';
+    if (!v.cv) return 'CV ?';
+    b = A.bar[Math.max(3, Math.min(7, v.cv)) - 3];
+    return km <= 5000 ? km * b[1] : km <= 20000 ? km * b[2] + b[3] : km * b[4];
+  }
+  // Compteur : km faits (jours passés) du mois affiché, prévus à part, et total depuis le 1er janvier.
+  function cptCard(m, C) {
+    var f = fr(), y = m.slice(0, 4), A = S.fra && S.fra[y], ok = A && A.m, mi = +m.slice(5, 7) - 1, now = today(), T = ok ? anTot(A) : null;
+    var cell = function (v, i) { return '<td><b>' + n0(C.fait[v] || 0) + '</b>' + (C.prevu[v] ? '<small>+ ' + n0(C.prevu[v]) + ' prévus</small>' : '') + '</td>'; };
+    var cum = function (v, i) { return T[i + 1] - A.m[mi][i + 1] + (C.fait[v] || 0); };
+    var h = '<section class="card cpt"><table><thead><tr><th>Compteur, km pro</th>' + f.vehs.map(function (v) { return '<th>' + esc(v) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<tr><th>' + esc(cap(MOIS[mi])) + '<small>' + (C.n || !C.nx ? plural(C.n, 'jour') + ' de trajet' : '') + (C.nx ? (C.n ? ', ' : '') + plural(C.nx, 'prévu') : '') + '</small></th>' + f.vehs.map(cell).join('') + '</tr>' +
+      (ok ? '<tr class="cum"><th>Depuis le 1er janvier</th>' + f.vehs.map(function (v, i) { return '<td><b>' + n0(cum(v, i)) + '</b></td>'; }).join('') + '</tr>' : '') + '</tbody></table>';
+    if (ok) {
+      var L = A.m.map(function (r, i) { return { i: i, a: f.vehs.map(function (v, k) { return i === mi ? C.fait[v] || 0 : r[k + 1]; }) }; }).filter(function (x) { return y + '-' + pad(x.i + 1) <= now.slice(0, 7); });
+      if (L.length > 1) h += '<details' + (S.cptOpen ? ' open' : '') + '><summary data-act="cpt-more">Mois par mois</summary><table>' + L.map(function (x) { return '<tr' + (x.i === mi ? ' class="cur"' : '') + '><th>' + esc(cap(MOIS[x.i])) + '</th>' + x.a.map(function (v) { return '<td>' + n0(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></details>';
+    }
+    return h + '<p class="mut small">' + (A && A.err ? esc(A.err) : 'Se met à jour chaque nuit, tout seul.') + '</p></section>';
+  }
+  function comptaYear() { // au premier semestre, l'année à déclarer est la précédente
+    var ys = (S.frp && S.frp.years) || [], y = today().slice(0, 4), p = String(+y - 1);
+    return S.frY && ys.indexOf(S.frY) >= 0 ? S.frY : +today().slice(5, 7) <= 6 && ys.indexOf(p) >= 0 ? p : ys.indexOf(y) >= 0 ? y : ys[ys.length - 1];
+  }
+  function comptaCard() {
+    var ys = (S.frp && S.frp.years) || [], y = comptaYear(), A = S.fra && S.fra[y], T, h;
+    if (!y) return '';
+    h = '<section class="card cta" id="compta"><h3>' + ic('sheet') + ' Pour le comptable</h3><div class="segl">' + ys.slice(-2).map(function (x) { return '<button type="button" class="' + (x === y ? 'on' : '') + '" data-act="cta-y" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>';
+    if (!A) {
+      if (S.fraLoad !== y) { S.fraLoad = y; call('fraisAn', { y: y }).then(function (r) { return r; }, function (e) { return { y: y, err: e.message }; }).then(function (r) { S.fraLoad = ''; S.fra = S.fra || {}; S.fra[y] = r; if (S.more === 'frais') render(); }); }
+      return h + '<div class="empty"><span class="spin dark"></span>Lecture de ' + esc(y) + '…</div></section>';
+    }
+    if (A.err) return h + '<div class="note warn">' + ic('warn') + '<div>' + esc(A.err) + '<br><button class="link" data-act="cta-y" data-v="' + y + '">Réessayer</button></div></div></section>';
+    T = anTot(A);
+    var li = function (a, s, v) { return '<div class="cta-l"><span>' + esc(a) + (s ? '<small>' + esc(s) + '</small>' : '') + '</span><b>' + esc(v) + '</b></div>'; };
+    h += A.veh.map(function (v, i) { return li('Km ' + v.n, v.p, n0(T[i + 1]) + ' km'); }).join('') + li('Blanchisserie', A.src ? 'prix : ' + A.src : '', n2(T[9]) + ' €') + li('Repas', n0(T[10] + T[11]) + ' × ' + n2(A.f) + ' €', n2(T[12]) + ' €');
+    var tel = window.matchMedia('(pointer: coarse)').matches;
+    var w = [], cv = A.veh.filter(function (v, i) { return T[i + 1] && !v.cv && v.g !== 'CTTE'; }).map(function (v) { return v.n; });
+    if (A.see) w.push(plural(A.see, 'jour incomplet', 'jours incomplets'));
+    if (y < today().slice(0, 4) && A.ok < 12) w.push(A.ok ? plural(A.ok, 'mois vérifié', 'mois vérifiés') + ' sur 12' : 'aucun mois vérifié dans le Récap');
+    if (cv.length) w.push('puissance fiscale du ' + cv.join(' et du ') + ' à mettre dans l\'onglet Réglages');
+    if (S.frp.an && S.frp.an.y === y && S.frp.dirty) w.push('tes derniers choix y passent dans l\'heure');
+    if (w.length) h += '<div class="note warn">' + ic('warn') + '<div>Avant de l\'envoyer : ' + esc(w.join(' ; ')) + '.</div></div>';
+    return h + '<div class="pc-a tj-a"><button class="btn sm primary" data-act="cta-pdf" data-v="' + y + '">' + (tel ? ic('share') + ' Envoyer' : ic('sheet') + ' Télécharger') + ' le PDF</button><a class="btn sm" href="' + esc(A.url) + '" target="_blank" rel="noopener">' + ic('ext') + ' Ouvrir l\'onglet</a></div>' +
+      '<p class="mut small">Une page : km par véhicule et par mois, linge par pièce, repas.</p></section>';
+  }
+
+  // PDF d'une page A4 écrit à la main (texte, fonds, traits) : rien à télécharger, marche partout. Coordonnées en points, depuis le haut.
+  var PDF_L = { // largeurs Helvetica (normal, gras), caractères 32 à 126
+    n: '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' '),
+    b: '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584'.split(' ')
+  };
+  var PDF_X = { 0x20ac: 128, 0x2026: 133, 0x2018: 145, 0x2019: 146, 0x201c: 147, 0x201d: 148, 0x2013: 150, 0x2014: 151, 0x152: 140, 0x153: 156, 0x202f: 160, 0x2009: 160 };
+  function pdfTxt(s) { // texte → octets WinAnsi
+    return Array.from(String(s)).map(function (c) { var k = c.charCodeAt(0); k = PDF_X[k] || k; return k < 256 && k > 31 && !(k > 126 && k < 128) ? String.fromCharCode(k) : '?'; }).join('');
+  }
+  function pdfW(s, z, b) {
+    var L = b ? PDF_L.b : PDF_L.n;
+    return Array.from(String(s)).reduce(function (t, c) { var k = c.normalize('NFD').charCodeAt(0); return t + (k === 0x202f || k === 160 ? 278 : k === 0x20ac || k === 0x2013 ? 556 : k >= 32 && k < 127 ? +L[k - 32] : k === 0xd7 ? 584 : 500); }, 0) * z / 1000;
+  }
+  function pdfPage(title) {
+    var o = [], H = 841.89, f = function (v) { return (Math.round(v * 100) / 100).toString(); }, P = {
+      rect: function (x, y, w, h, c) { o.push(c + ' rg ' + f(x) + ' ' + f(H - y - h) + ' ' + f(w) + ' ' + f(h) + ' re f'); },
+      line: function (x, y, w, c) { o.push('0.5 w ' + c + ' RG ' + f(x) + ' ' + f(H - y) + ' m ' + f(x + w) + ' ' + f(H - y) + ' l S'); },
+      // al : 'l' (x = gauche), 'c' (centré dans w), 'r' (x + w = droite)
+      text: function (x, y, s, z, p) {
+        p = p || {}; s = String(s);
+        var w = pdfW(s, z, p.b); if (p.al === 'c') x += (p.w - w) / 2; else if (p.al === 'r') x += p.w - w;
+        o.push('BT /' + (p.b ? 'B' : 'N') + ' ' + z + ' Tf ' + (p.c || '0.07 0.09 0.15') + ' rg ' + f(x) + ' ' + f(H - y) + ' Td (' + pdfTxt(s).replace(/([\\()])/g, '\\$1') + ') Tj ET');
+      },
+      out: function () {
+        var c = o.join('\n'), T = ['<< /Type /Catalog /Pages 2 0 R /Lang (fr-FR) >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+          '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /N 4 0 R /B 5 0 R >> >> /Contents 6 0 R >>',
+          '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+          '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream', '<< /Title (' + pdfTxt(title).replace(/([\\()])/g, '\\$1') + ') /Producer (Mon Planning) >>'], s = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', at = [];
+        T.forEach(function (t, i) { at.push(s.length); s += (i + 1) + ' 0 obj\n' + t + '\nendobj\n'; });
+        var x = s.length; s += 'xref\n0 ' + (T.length + 1) + '\n0000000000 65535 f \n' + at.map(function (a) { return ('0000000000' + a).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size ' + (T.length + 1) + ' /Root 1 0 R /Info 7 0 R >>\nstartxref\n' + x + '\n%%EOF\n';
+        var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255;
+        return u;
+      }
+    };
+    return P;
+  }
+  function pdfWrap(s, z, w) { // coupe un texte à la largeur w
+    var L = [], l = '';
+    String(s).split(' ').forEach(function (m) { var t = l ? l + ' ' + m : m; if (l && pdfW(t, z) > w) { L.push(l); l = m; } else l = t; });
+    return l ? L.concat(l) : L;
+  }
+  function pdfFrais(A) {
+    var P = pdfPage('Frais professionnels ' + A.y), X = 40, W = 515.28, T = anTot(A), y = 58, G = '0.29 0.33 0.39', N = '0.12 0.16 0.22', F = '0.95 0.957 0.965', R = '0.88 0.89 0.91', RH = 12.5;
+    var dash = function (v, dec) { return v ? (dec ? n2(v) : n0(v)) : '-'; };
+    // Un tableau : cols = [[titre, largeur, décimales ?]…], première colonne = libellé
+    var table = function (x, y0, ti, cols, rows, foot) {
+      var w = cols.reduce(function (a, c) { return a + c[1]; }, 0), yy = y0;
+      P.rect(x, yy, w, 16, N); P.text(x + 5, yy + 11.3, ti, 9.5, { b: 1, c: '1 1 1' }); yy += 16;
+      P.rect(x, yy, w, 14, F);
+      var cell = function (r, p, yb) { var cx = x; r.forEach(function (v, i) { if (i) P.text(cx, yb, v, 9, Object.assign({ al: 'c', w: cols[i][1] }, p)); else P.text(cx + 5, yb, v, 9, p); cx += cols[i][1]; }); };
+      cell(cols.map(function (c) { return c[0]; }), { b: 1, c: G }, yy + 10); yy += 14;
+      rows.forEach(function (r) { cell(r.v || r, r.v ? r.p : {}, yy + 9.2); P.line(x, yy + RH, w, R); yy += RH; });
+      foot.forEach(function (r) { P.rect(x, yy, w, 13.5, F); cell(r, { b: 1 }, yy + 9.8); yy += 13.5; });
+      return yy;
+    };
+    P.text(X, y, 'Frais professionnels ' + A.y, 19, { b: 1 });
+    P.text(X, y + 14, A.ent || '', 9.5, { c: G }); P.text(X, y + 14, 'Édité le ' + today().split('-').reverse().join('/'), 9.5, { c: G, al: 'r', w: W });
+    y += 24; P.rect(X, y, W, 40, F);
+    [['Km ' + A.veh[0].n + ' (' + A.veh[0].p + ')', n0(T[1])], ['Km ' + A.veh[1].n + ' (' + A.veh[1].p + ')', n0(T[2])], ['Blanchisserie (€)', n2(T[9])], ['Repas (€)', n2(T[12])]].forEach(function (k, i) {
+      P.text(X + i * W / 4, y + 13, k[0], 9, { c: G, al: 'c', w: W / 4 }); P.text(X + i * W / 4, y + 32, k[1], 15, { b: 1, al: 'c', w: W / 4 });
+    });
+    y += 52;
+    var mo = function (f) { return A.m.map(function (r, i) { return [MOIS[i]].concat(f(r)); }); };
+    var y1 = table(X, y, '1. Kilomètres professionnels par véhicule', [['Mois', 90], [A.veh[0].n, 62], [A.veh[1].n, 62], ['Total', 62]], mo(function (r) { return [dash(r[1]), dash(r[2]), dash(r[1] + r[2])]; }), [['Année (km)', n0(T[1]), n0(T[2]), n0(T[1] + T[2])]]);
+    var ik = [0, 1].map(function (i) { return ikOf(A, i, T[i + 1]); }), t2 = function (v) { return typeof v === 'number' ? dash(v, 1) : v; }, bx = X + 300;
+    var y2 = table(bx, y, 'Barème kilométrique', [['', 83.28], [A.veh[0].n, 66], [A.veh[1].n, 66]], [['Plaque', A.veh[0].p, A.veh[1].p], ['Puissance (CV)', A.veh[0].cv || '?', A.veh[1].cv || '?'], ['Km de l\'année', n0(T[1]), n0(T[2])], ['Montant (€)', t2(ik[0]), t2(ik[1])]], []);
+    P.rect(bx, y2, 215.28, 13.5, F); P.text(bx + 5, y2 + 9.8, 'Total (€)', 9, { b: 1 }); P.text(bx + 83.28, y2 + 9.8, ik.indexOf('CV ?') >= 0 ? 'CV à compléter' : n2(ik.reduce(function (a, v) { return a + (typeof v === 'number' ? v : 0); }, 0)), 9, { b: 1, al: 'c', w: 132 });
+    pdfWrap('Barème publié en avril 2026, inchangé depuis 2023. Celui des km de ' + A.y + ' paraît début ' + (+A.y + 1) + '. Il remplace loyers, carburant, entretien, pneus et assurance : il ne s\'ajoute pas à ces dépenses. Réservé aux voitures (carte grise VP).', 8, 210).forEach(function (l, i) { P.text(bx + 2, y2 + 25 + i * 10, l, 8, { c: G }); });
+    y = y1 + 12;
+    y = table(X, y, '2. Blanchisserie : linge professionnel lavé à la maison', [['Mois', 90], ['Pantalons', 60], ['Shorts', 56], ['T-shirts', 56], ['Vestes', 56], ['Sous-vêt.', 60], ['Chaussettes', 66], ['Montant (€)', 71.28]],
+      [{ v: ['Prix par pièce (€)'].concat(A.px.map(n2), ['']), p: { c: G } }].concat(mo(function (r) { return r.slice(3, 9).map(function (v) { return dash(v); }).concat([dash(r[9], 1)]); })),
+      [['Année (pièces)'].concat(T.slice(3, 9).map(n0), ['']), ['Année (€)'].concat(T.slice(3, 9).map(function (v, i) { return n2(v * A.px[i]); }), [n2(T[9])])]);
+    if (A.src) P.text(X, y + 10, 'Prix par pièce : ' + A.src + '.', 8, { c: G });
+    y += 21;
+    y = table(X, y, '3. Repas pris sur le lieu de travail', [['Mois', 90], ['Midi', 62], ['Soir', 62], ['Repas', 62], ['Montant (€)', 71.28]], mo(function (r) { return [dash(r[10]), dash(r[11]), dash(r[10] + r[11]), dash(r[12], 1)]; }), [['Année', n0(T[10]), n0(T[11]), n0(T[10] + T[11]), n2(T[12])]]);
+    P.text(X, y + 10, 'Forfait par repas : ' + n2(A.f) + ' €.', 8, { c: G });
+    return P.out();
+  }
+  function pdfGo(y) {
+    var A = S.fra && S.fra[y], f, dl = function () {
+      var u = URL.createObjectURL(f), a = document.createElement('a');
+      a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); toast('PDF enregistré');
+    };
+    if (!A || !A.m) return;
+    f = new File([pdfFrais(A)], 'Frais ' + y + ' - INDAR CAPACITY.pdf', { type: 'application/pdf' });
+    // Téléphone : fenêtre de partage (mail, WhatsApp, Drive…). Ordinateur : téléchargement.
+    if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'Frais ' + y }).catch(function (e) { if (!e || e.name !== 'AbortError') dl(); });
+    else dl();
+  }
+
+  // ---- Plus › Frais km et linge
+  function loadFrais(m, a, p) {
+    var id = S.frReq = (S.frReq || 0) + 1, body = p || {};
+    body.m = m;
+    return call(a || 'frais', body).then(function (r) {
+      if (id !== S.frReq) return r;
+      S.frp = r; S.frm = r.m; S.frErr = '';
+      if (r.an) { S.fra = S.fra || {}; S.fra[r.an.y] = r.an; }
+      if (fr()) { S.boot.frais.km = r.km; S.boot.frais.lieux = r.lieux.map(function (x) { return x.n; }); }
+      if (S.more === 'frais') render();
+      return r;
+    });
+  }
+  function trjRow(ds, x, f) { // une ligne du mois : ce qui est dans le fichier s'il y est, sinon le calcul
+    var st = f ? f.st : x.st, km = f ? (f.st.length ? f.km + ' km' : f.k ? '1 tenue' : '') : x.sk ? '' : x.pend ? '…' : x.q ? 'lieu ?' : x.dm && x.dm.length ? 'km ?' : x.st.length ? kmTxt(x.km) : '1 tenue', v = f ? f.v : x.v, ko = f ? !!f.see : trjKo(x);
+    return '<button class="tj-d' + (ko ? ' ko' : '') + (ds >= today() ? ' next' : '') + '" data-act="trj-open" data-d="' + ds + '"><b>' + cap(JOURS_C[wd(ds)]) + ' ' + (+ds.slice(8, 10)) + '</b><span>' + esc(st.join(' → ') || (x && x.sk ? 'Pas de trajet' : 'Maison')) + (f && f.hand ? ' ' + ic('edit', 'mini') : '') + '</span>' +
+      '<small>' + esc(ko && f ? f.see.toLowerCase() : km) + '</small><em' + (v && v !== fr().veh ? ' class="alt"' : '') + '>' + esc(st.length ? v : '') + '</em></button>';
+  }
+  function renderFrais() {
+    var f = fr(), P = S.frp;
+    if (!f) return '<div class="pad"><p class="mut">Les frais km ne sont pas encore activés.</p></div>';
+    var m = S.frm || (today().slice(0, 7) < f.start.slice(0, 7) ? f.start.slice(0, 7) : today().slice(0, 7));
+    if (!P || P.m !== m || P.stale) { if (P) P.stale = false; if (S.frLoad !== m) { S.frLoad = m; loadFrais(m).then(function () { S.frLoad = ''; }, function (e) { S.frLoad = ''; S.frErr = e.message; S.frp = null; if (S.more === 'frais') render(); }); } }
+    var h = '<div class="pad"><div class="tj-nav"><button class="ib" data-act="fr-m" data-v="' + addMonth(m, -1) + '" aria-label="Mois précédent"' + (m <= f.start.slice(0, 7) ? ' disabled' : '') + '>' + ic('left') + '</button><b>' + esc(monthLabel(m)) + '</b><button class="ib" data-act="fr-m" data-v="' + addMonth(m, 1) + '" aria-label="Mois suivant">' + ic('right') + '</button></div>';
+    if (S.frErr) return h + '<div class="note warn">' + ic('warn') + '<div>' + esc(S.frErr) + '<br><button class="link" data-act="fr-m" data-v="' + m + '">Réessayer</button></div></div></div>';
+    if (!P || P.m !== m) return h + '<div class="empty"><span class="spin dark"></span>Calcul des trajets…</div></div>';
+    var ds = uniq(Object.keys(P.days).concat(Object.keys(P.file), (P.plus || []).map(function (x) { return x.d; }))).sort(), C = { fait: {}, prevu: {}, n: 0, nx: 0 }, ko = 0;
+    var rows = ds.map(function (d) {
+      // Dans le fichier, une ligne corrigée à la main (ou gardée) fait foi ; les autres suivent le calcul.
+      // P.plus : 2e trajet du même jour, tapé dans les lignes libres du fichier.
+      var more = (P.plus || []).filter(function (z) { return z.d === d; }).map(function (z) { if (z.km > 0) C.fait[z.v] = (C.fait[z.v] || 0) + z.km; return trjRow(d, { st: [], dm: [] }, { st: z.st, km: z.km === null ? '?' : n0(z.km), see: z.km === null ? 'Distance ?' : '', v: z.v, hand: 1 }); }).join('');
+      var x = P.days[d], F = P.file[d], q = F && (F.hand || !x || (F.st.length && !x.st.length && !x.sk)) ? F : null, w = q ? q.st.length > 0 : !!x && x.st.length > 0;
+      if (!w && !(x && x.sk) && !(x && x.wk) && !(q && q.k)) return more;
+      if (w) { var to = d >= today() ? C.prevu : C.fait, km = q ? parseFloat(String(q.km).replace(/\s/g, '').replace(',', '.')) : x.km, v = q ? q.v : x.v; if (d >= today()) C.nx++; else C.n++; if (km > 0) to[v] = (to[v] || 0) + km; }
+      if (q ? q.see : trjKo(x)) ko++;
+      return trjRow(d, x || { st: [], dm: [] }, q) + more;
+    }).join('');
+    h += cptCard(m, C);
+    if (ko) h += '<div class="note warn">' + ic('warn') + '<div>' + plural(ko, 'jour incomplet', 'jours incomplets') + ' : ' + '<button class="link" data-act="tab" data-t="todo">choisis les lieux dans « À traiter »</button> ou touche une ligne.</div></div>';
+    h += '<section class="card tj-days">' + (rows || '<p class="mut">Rien ce mois-ci.</p>') + '</section>';
+    var A = P.at || {};
+    h += '<section class="card"><h3>' + ic('sheet') + ' Fichier ' + esc(m.slice(0, 4)) + '</h3><p class="mut small">' + (A.err ? '' : A.at ? 'Mis à jour ' + esc(fDT(A.at)) + (A.hand ? ' · ' + plural(A.hand, 'ligne corrigée', 'lignes corrigées') + ' à la main, laissée' + (A.hand > 1 ? 's' : '') + ' telle' + (A.hand > 1 ? 's' : '') + ' quelle' + (A.hand > 1 ? 's' : '') : '') : 'Pas encore rempli') + (P.dirty && !A.err ? ' · tes derniers choix y passent dans l\'heure' : '') + '</p>' +
+      (A.err ? '<div class="note warn">' + ic('warn') + '<div>Dernière mise à jour manquée : ' + esc(A.err) + '</div></div>' : '') +
+      (P.an && P.an.m ? (function (r) { return '<p class="small">' + esc(cap(MOIS[+m.slice(5, 7) - 1])) + ' : linge ' + n2(r[9]) + ' €, ' + (r[10] + r[11] ? plural(r[10] + r[11], 'repas', 'repas') + ' = ' + n2(r[12]) + ' €' : 'aucun repas') + '.</p>'; })(P.an.m[+m.slice(5, 7) - 1]) : '') +
+      '<p class="mut small">Linge et repas suivent tes horaires, jours passés seulement.</p><div class="pc-a tj-a">' + (P.url ? '<a class="btn sm" href="' + esc(P.url) + '" target="_blank" rel="noopener">' + ic('ext') + ' Ouvrir le fichier</a>' : '') + '<button class="btn sm" data-act="fr-sync">' + ic('sync') + ' Mettre à jour</button></div></section>';
+    h += comptaCard();
+    h += '<section class="card"><h3>' + ic('pin') + ' Points de chute</h3><div class="mini-list">' + P.lieux.map(function (x) {
+      var miss = P.lieux.filter(function (y) { return y.n !== x.n && kmOf(x.n, y.n) === undefined; }).length;
+      return '<button class="mini" data-act="pt-open" data-v="' + esc(x.n) + '"><span><b>' + esc(x.n) + '</b><small class="mut">' + esc(x.a || 'Adresse à compléter') + (miss ? '<br>Il manque ' + plural(miss, 'distance') : '') + '</small></span>' + ic('right', 'mini mut') + '</button>';
+    }).join('') + '</div><div class="pc-a tj-a"><button class="btn sm" data-act="pt-new">' + ic('plus') + ' Ajouter un lieu</button></div></section>';
+    return h + '</div>';
+  }
+  // Un point de chute : adresse et distances aller simple vers les autres.
+  function openPoint(n, k) {
+    var P = (S.frp && S.frp.lieux) || (fr() ? fr().lieux.map(function (x) { return { n: x, a: null }; }) : []), x = P.filter(function (y) { return y.n === n; })[0];
+    var h = sheetHead(x ? x.n : 'Nouveau lieu', x ? 'Point de chute' : 'Il s\'ajoute à tes points de chute');
+    h += '<form class="form" data-form="point" data-n="' + esc(x ? x.n : '') + '" data-k="' + esc(k || '') + '">' + (x ? '' : '<label>Nom<input name="n" maxlength="40" required placeholder="Salle, client, école…" autocomplete="off"></label>') +
+      '<label>Adresse<input name="a" maxlength="200" value="' + esc(x && x.a ? x.a : '') + '" placeholder="12 rue…, 44000 Nantes" autocomplete="off"' + (x && x.a === null ? ' data-keep="1"' : '') + '><small class="mut">Avec l\'adresse, les distances vides ci-dessous sont calculées par Google Maps.</small></label>' +
+      '<div class="lbl">Km aller simple</div><div class="tj-kms">' + P.filter(function (y) { return !x || y.n !== x.n; }).map(function (y) {
+        var v = x ? kmOf(x.n, y.n) : undefined;
+        return '<label><span>' + esc(y.n) + '</span><input type="number" data-km="' + esc(y.n) + '" data-v0="' + (v === undefined ? '' : v) + '" min="0.1" max="1999" step="0.1" inputmode="decimal" value="' + (v === undefined ? '' : v) + '" placeholder="auto"></label>';
+      }).join('') + '</div><div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
+    openSheet(h, x ? {} : { focus: 'input[name=n]' });
   }
 
   // ------------------------------------------------------------------ jour : décaler
@@ -4162,6 +4643,23 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       }
       case 'todo-open': e = evAt(el); if (e) openTodo(e); break;
       case 'mg-open': e = evAt(el); if (e) openMarges(e); break;
+      case 'trj-open': openTrajet(el.getAttribute('data-d')); break;
+      case 'trj-v': { var tvd = el.getAttribute('data-d'), tvv = el.getAttribute('data-v'), tvx = trjData(tvd); if (tvx && tvx.v !== tvv) { trjGo(tvd, { v: tvv }, 'En ' + tvv); openTrajet(tvd); } break; }
+      case 'trj-reset': { var trd = el.getAttribute('data-d'); act(el, call('setTrajet', { d: trd, reset: 1 }).then(function () { return loadFrais(trd.slice(0, 7), 'fraisSync'); }), 'Ligne remise en automatique', function () { closeSheet(); render(); }).catch(function () { }); break; }
+      case 'lieu-open': e = evAt(el); if (e) openLieu(e); break;
+      case 'lieu-p': { var lpf = el.closest('form'); $$('.lp2 .chip', lpf).forEach(function (b) { b.classList.toggle('on', b === el); }); lpf.p.value = el.getAttribute('data-v'); lpf.querySelector('button[type=submit]').disabled = false; break; }
+      case 'lieu-set': e = evAt(el); if (e) lieuGo(e, el.getAttribute('data-sc'), el.getAttribute('data-v')); break;
+      case 'lieu-all': { var lac = uniq((S.lieux || []).filter(function (x) { return x.scope === 'coach'; }).map(function (x) { return x.cid; })); if (lac.length) lieuGo({ t: '', l: '', c: '', i: '', s: today() + 'T00:00', cid: lac[0] }, 'coach', el.getAttribute('data-v'), lac); break; }
+      case 'lieu-del': e = evAt(el); if (e) { closeSheet(); lieuGo(e, 'one', ''); } break;
+      case 'pt-new': openPoint('', el.getAttribute('data-k')); break;
+      case 'pt-open': openPoint(el.getAttribute('data-v')); break;
+      case 'fr-m': S.frm = el.getAttribute('data-v'); S.frErr = ''; S.frLoad = ''; if (S.frp) S.frp.stale = true; render(); break;
+      case 'cta-y': S.frY = el.getAttribute('data-v'); if (S.fra && S.fra[S.frY] && S.fra[S.frY].err) delete S.fra[S.frY]; render(); break;
+      case 'cpt-more': S.cptOpen = !el.parentNode.open; break; // l'ouverture se fait juste après, par le navigateur
+      case 'cta-pdf': pdfGo(el.getAttribute('data-v')); break;
+      case 'cta-y': S.frY = el.getAttribute('data-v'); if (S.fra && S.fra[S.frY] && S.fra[S.frY].err) delete S.fra[S.frY]; render(); break;
+      case 'cta-pdf': pdfGo(el.getAttribute('data-v')); break;
+      case 'fr-sync': act(el, loadFrais(S.frm || S.frp.m, 'fraisSync'), 'Fichier à jour', function () { render(); }).catch(function () { }); break;
       case 'al-open': e = evAt(el); if (e) openAlert(e); break;
       case 'al-set':
         e = evByK(el.getAttribute('data-k'));
@@ -4553,6 +5051,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       return;
     }
     if (el.name === 'scope' && el.closest('form[data-form=marges]')) { fillMarges(); return; }
+    if (el.hasAttribute('data-trj')) { // v1.10 
+      var tkd = el.getAttribute('data-d');
+      if (el.getAttribute('data-trj') === 'home') trjGo(tkd, { home: el.checked ? '1' : '0' }, el.checked ? 'Retour à la maison compté' : 'Sans retour à la maison');
+      else trjGo(tkd, { skip: el.checked }, el.checked ? 'Pas de trajet' : 'Trajet compté');
+      openTrajet(tkd);
+      return;
+    }
     if (el.hasAttribute('data-s') && el.closest('form[data-form=settings]')) setField(el);
     // Disponibilités : déjà traité à la saisie (« input ») ; filet pour les navigateurs qui n'envoient que « change ».
     if (el.hasAttribute('data-dw')) { if (el.isConnected) dispoInput(el); return; }
@@ -4631,6 +5136,30 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         if (S.boot) S.boot.conflictsN = (S.boot.conflictsN || 0) + (e.tid ? 0 : 1);
         render();
         if (S.tab === 'todo') loadConflicts();
+      }).catch(function () { });
+    } else if (kind === 'lieu') { // v1.10
+      e = evByK(f.getAttribute('data-k'));
+      var lsc = f.querySelector('input[name=scope]:checked').value, lpv = f.p.value, lbk = f.getAttribute('data-back');
+      if (!lpv) return;
+      closeSheet(); lieuGo(e, lsc, lpv);
+      if (lbk) openTrajet(lbk);
+    } else if (kind === 'trjkm') {
+      act(btn, call('fraisKm', { a: f.getAttribute('data-a'), b: f.getAttribute('data-b'), km: f.km.value }), f.getAttribute('data-a') + ' ↔ ' + f.getAttribute('data-b') + ' : ' + kmTxt(+f.km.value), function (r) {
+        if (fr()) S.boot.frais.km = r.km;
+        var ka = f.getAttribute('data-a'), kb = f.getAttribute('data-b');
+        if (S.dist) S.dist = S.dist.filter(function (x) { return !(x.a === ka && x.b === kb); });
+        todoCount(); render(); refresh({ keep: true });
+      }).catch(function () { });
+    } else if (kind === 'point') {
+      var pk = f.getAttribute('data-k'), pb = { n: f.getAttribute('data-n') || f.n.value.trim(), km: {} };
+      if (!f.a.hasAttribute('data-keep') || f.a.value.trim()) pb.a = f.a.value.trim();
+      $$('input[data-km]', f).forEach(function (x) { if (x.value !== x.getAttribute('data-v0')) pb.km[x.getAttribute('data-km')] = x.value; });
+      act(btn, call('fraisLieu', pb), function (r) { return r.n + ' enregistré' + (r.calc ? ' : ' + plural(r.calc, 'distance calculée', 'distances calculées') + ' par Google Maps' : '') + (r.err ? ' (Google Maps : ' + r.err + ')' : ''); }, function (r) {
+        S.boot.st = r.st; S.boot.frais.km = r.km; S.boot.frais.lieux = r.lieux.map(function (x) { return x.n; });
+        if (S.frp) { S.frp.lieux = r.lieux; S.frp.km = r.km; }
+        var pe = pk ? evByK(pk) : null;
+        if (pe) { openLieu(pe, r.n); return; }
+        closeSheet(); render(); refresh({ keep: true });
       }).catch(function () { });
     } else if (kind === 'marges') {
       e = evByK(f.getAttribute('data-k'));
