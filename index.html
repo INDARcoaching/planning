@@ -3023,7 +3023,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
               (D.rEvery > 2 ? '<button type="button" class="chip on" data-act="d-every" data-v="' + D.rEvery + '">Toutes les ' + D.rEvery + ' semaines</button>' : '') + '</div>' +
               '<div class="chips"><button type="button" class="chip' + (D.rEnd === 'none' ? ' on' : '') + '" data-act="d-end" data-v="none">Sans fin</button><button type="button" class="chip' + (D.rEnd === 'count' ? ' on' : '') + '" data-act="d-end" data-v="count">Nombre de séances</button><button type="button" class="chip' + (D.rEnd === 'until' ? ' on' : '') + '" data-act="d-end" data-v="until">Jusqu\'au</button></div>' +
               (D.rEnd === 'count' ? '<label class="mini-l">Séances<input type="number" min="1" max="200" data-f="rCount" value="' + D.rCount + '"></label>' : '') +
-              (D.rEnd === 'until' ? '<label class="mini-l">Dernier jour<input type="date" data-f="rUntil" value="' + esc(D.rUntil) + '"></label>' : '') + '</div>';
+              (D.rEnd === 'until' ? '<label class="mini-l">Dernier jour<input type="date" data-f="rUntil" value="' + esc(D.rUntil) + '"></label>' : '') +
+              (D.date && D.date < today() ? '<div class="note warn">' + ic('warn') + '<div>Une répétition ajoute seulement les séances à venir. Pour des séances déjà passées, ajoute-les une par une, ou donne le jour, l\'heure et les dates à Claude.</div></div>' : '') + '</div>';
           }
         }
       }
@@ -4126,6 +4127,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<section class="card"><h3>Lieux, marges, couleurs</h3><ul>' +
       '<li><b>Lieu</b> d\'un coaching : Human, Home gym… au moment de l\'ajout ; le lieu habituel est dans la fiche du coaché, et chaque créneau de séances fixes peut avoir le sien.</li>' +
       '<li><b>Marges avant et après</b> un créneau (arriver en avance, trajet, rangement) : par type et par agenda (cours Human, IPMS) dans Réglages, ou au cas par cas. Elles comptent pour les créneaux libres et les chevauchements, et s\'affichent hachurées dans la grille (« −15 / +10 min » dans la liste).</li>' +
+      '<li><b>Anciens cours de Human</b> : Agendrix ne donne que les 6 derniers mois. L\'appli garde les autres dans l\'agenda Google « Human - cours passés ».</li>' +
       '<li><b>Cours importés</b> (Human, IPMS) : dans la fiche d\'un cours, « Marges avant / après » pour ce cours seulement ou pour tous les cours du même nom (ex. tous les « HALTERO »).</li>' +
       '<li><b>Types et couleurs</b> : Réglages › Types d\'événements (ajouter un type, sa couleur, sa durée, ses mots de saisie rapide). Les couleurs des agendas Google (Human, IPMS…) se changent dans Réglages › Agendas.</li></ul></section>' +
       '<section class="card"><h3>Tâches et onglet Liste</h3><ul>' +
@@ -4138,7 +4140,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       (fr() ? '<section class="card"><h3>Frais km et linge</h3><ul>' +
       '<li>Chaque créneau de travail a un <b>lieu</b>. S\'il manque, il attend dans « À traiter » : un choix vaut pour toutes les séances du coaché, tous les cours du même nom ou un seul créneau.</li>' +
       '<li>Le <b>trajet du jour</b> s\'affiche sous la journée : départ et retour à la maison, lieux dans l\'ordre. Touche-le pour passer en Jumpy, dire que tu es rentré entre deux ou qu\'il n\'y a pas eu de trajet.</li>' +
-      '<li>Chaque nuit, les jours passés sont écrits dans ton <b>fichier de l\'année</b>, où se calculent km, linge et repas. Une ligne que tu y corriges à la main n\'est plus modifiée.</li>' +
+      '<li>Chaque nuit, les jours passés sont écrits dans ton <b>fichier de l\'année</b> (2026 et 2027), où se calculent km, linge et repas. Une ligne que tu y corriges à la main n\'est plus modifiée.</li>' +
+      '<li><b>Séance ou prestation oubliée</b> : ajoute-la à sa date, même vieille de plusieurs mois. Le fichier suit dans l\'heure.</li>' +
       '<li>Plus › Frais km et linge : <b>compteur de chaque véhicule</b> (mois et depuis le 1er janvier).</li>' +
       '<li>Plus › Lieux et distances : cherche un nom ou une adresse sur <b>Google Maps</b>, touche le résultat, enregistre. Ses km vers tes autres lieux sont calculés : moyenne des trajets que propose Google Maps, arrondie au km au-dessus. Une distance que tu tapes toi-même n\'est plus remplacée. La même recherche est dans « Où ? » et dans le choix du lieu d\'un créneau.</li>' +
       '<li><b>Pour le comptable</b>, en bas de la même page : un PDF d\'une page par année, avec les km par véhicule, le linge et les repas au forfait.</li></ul></section>' : '') +
@@ -4187,7 +4190,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (!E.ok) loadWeek(ds).then(function () { if (S.trj === ds && $('.tj-sheet')) openTrajet(ds); }).catch(function () { });
     x = x || { st: [], km: 0, v: f.veh, a: '', b: '', q: 0, dm: [], hm: '', gp: 0 };
     var file = S.frp && S.frp.file ? S.frp.file[ds] : null;
-    var h = '<div class="tj-sheet">' + sheetHead('Trajet du ' + fDL(ds), (x.a ? 'Sur place de ' + esc(x.a) + ' à ' + esc(x.b) : ''));
+    var h = '<div class="tj-sheet">' + sheetHead('Trajet du ' + fDL(ds), (x.a ? 'Sur place de ' + esc(x.a) + ' à ' + esc(x.b) + (x.hb ? ' (tes horaires habituels)' : '') : ''));
     if (x.st.length) {
       var seq = ['Maison'].concat(x.st, ['Maison']);
       h += '<div class="tj-seq">' + seq.map(function (n, i) {
@@ -4514,7 +4517,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     h += '<section class="card"><h3>' + ic('sheet') + ' Fichier ' + esc(m.slice(0, 4)) + '</h3><p class="mut small">' + (A.err ? '' : A.at ? 'Mis à jour ' + esc(fDT(A.at)) + (A.hand ? ' · ' + plural(A.hand, 'ligne corrigée', 'lignes corrigées') + ' à la main, laissée' + (A.hand > 1 ? 's' : '') + ' telle' + (A.hand > 1 ? 's' : '') + ' quelle' + (A.hand > 1 ? 's' : '') : '') : 'Pas encore rempli') + (P.dirty && !A.err ? ' · tes derniers choix y passent dans l\'heure' : '') + '</p>' +
       (A.err ? '<div class="note warn">' + ic('warn') + '<div>Dernière mise à jour manquée : ' + esc(A.err) + '</div></div>' : '') +
       (P.an && P.an.m ? (function (r) { return '<p class="small">' + esc(cap(MOIS[+m.slice(5, 7) - 1])) + ' : linge ' + n2(r[9]) + ' €, ' + (r[10] + r[11] ? plural(r[10] + r[11], 'repas', 'repas') + ' = ' + n2(r[12]) + ' €' : 'aucun repas') + '.</p>'; })(P.an.m[+m.slice(5, 7) - 1]) : '') +
-      '<p class="mut small">Linge et repas suivent tes horaires, jours passés seulement. Les coachings en orange ne comptent ni dans les km, ni dans les repas.</p><div class="pc-a tj-a">' + (P.url ? '<a class="btn sm" href="' + esc(P.url) + '" target="_blank" rel="noopener">' + ic('ext') + ' Ouvrir le fichier</a>' : '') + '<button class="btn sm" data-act="fr-sync">' + ic('sync') + ' Mettre à jour</button></div></section>';
+      '<p class="mut small">Linge et repas suivent tes horaires, jours passés seulement. Les coachings en orange ne comptent ni dans les km, ni dans les repas.' + (m.slice(0, 4) === '2026' && m < '2026-12' ? ' Avant le 30/11/2026, une journée avec cours à Human compte au moins tes horaires habituels (onglet Réglages du fichier).' : '') + '</p><div class="pc-a tj-a">' + (P.url ? '<a class="btn sm" href="' + esc(P.url) + '" target="_blank" rel="noopener">' + ic('ext') + ' Ouvrir le fichier</a>' : '') + '<button class="btn sm" data-act="fr-sync">' + ic('sync') + ' Mettre à jour</button></div></section>';
     h += comptaCard();
     h += '<div class="menu"><button class="mi" data-act="more-go" data-p="lieux">' + ic('pin') + '<span><b>Lieux et distances</b><small>Recherche Google Maps, km entre tes lieux</small></span>' + ic('right', 'chev') + '</button></div>';
     return h + '</div>';
