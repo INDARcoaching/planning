@@ -3699,7 +3699,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function openTaskDel(t) {
     var h = sheetHead('Supprimer la tâche ?', esc(t.t) + (t.d ? ' · prévue ' + esc(fDL(t.d)) : ''));
     h += '<p class="mut">Seulement cette tâche, rien d\'autre ne bouge : si elle fait partie d\'une répétition, les suivantes restent prévues, ' +
-      'et une tâche « Créer la séance » supprimée n\'est pas recréée.</p>' +
+      'et une tâche « Coaching prep » de la veille supprimée n\'est pas recréée.</p>' +
       '<div class="sh-foot"><button class="btn" data-act="sheet-close">Garder</button><button class="btn danger" data-act="task-del" data-i="' + esc(t.i) + '">Supprimer</button></div>';
     openSheet(h);
   }
@@ -3854,8 +3854,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     };
     var tys = [['coaching', 'Coachings (coachés)']].concat(types().filter(function (t) { return !t.task && !t.coach; }).map(function (t) { return [t.id, t.label]; }));
     var cls = cals().filter(function (c) { return c.show && !c.app && !c.holidays && c.id !== st().coachCal; }).map(function (c) { return [c.id, c.label || c.name]; });
-    var h = '<h3 class="sec">' + ic('bell', 'mini') + ' « Créer la séance » la veille</h3><div class="card prep">' +
-      '<label class="check"><input type="checkbox" data-prep="on"' + (P.on ? ' checked' : '') + '> Une tâche la veille de chaque créneau choisi ci-dessous</label>' +
+    var h = '<h3 class="sec">' + ic('bell', 'mini') + ' Tâche « prep » la veille</h3><div class="card prep">' +
+      '<label class="check"><input type="checkbox" data-prep="on"' + (P.on ? ' checked' : '') + '> Une tâche la veille de chaque créneau choisi ci-dessous (ex. « Coaching prep Antonin »)</label>' +
       '<p class="mut small">Le vendredi quand la veille tombe un samedi ou un dimanche. Créneau déplacé : la tâche suit ; annulé : elle s\'en va (sauf si tu l\'as déjà faite ou modifiée).</p>';
     if (P.on) {
       h += '<div class="lbl">Types</div><div class="chips">' + tys.map(function (x) { return chip('types', x[0], x[1]); }).join('') + '</div>' +
@@ -4965,7 +4965,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
           if (S.boot && S.boot.st) S.boot.st.prep = r.prep;
           S.prepDraft = null; S.tasks = null;
           var y = r.sync || {};
-          toast(!r.prep.on ? 'Tâches « Créer la séance » coupées' : y.busy ? 'Réglage enregistré (mise à jour en cours)' :
+          toast(!r.prep.on ? 'Tâches « prep » de la veille coupées' : y.busy ? 'Réglage enregistré (mise à jour en cours)' :
             'Réglage enregistré' + (y.made || y.moved || y.removed ? ' : ' + [y.made ? plural(y.made, 'tâche créée', 'tâches créées') : '', y.moved ? plural(y.moved, 'déplacée', 'déplacées') : '', y.removed ? plural(y.removed, 'retirée', 'retirées') : ''].filter(Boolean).join(', ') : ''));
           Object.keys(S.weeks).forEach(function (wk) { S.weeks[wk].stale = true; });
           render();
