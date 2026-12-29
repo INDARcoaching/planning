@@ -3870,7 +3870,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       return '<div class="empty">Chargement…</div>';
     }
     var o = S.offList;
-    var h = '<div class="pad"><p class="mut">Un événement « journée entière » de ton agenda dont le titre contient <b>' + esc(st().offWords || '') + '</b> compte comme congés. Les séances prévues ces jours-là restent dans l\'agenda et arrivent dans « À traiter » : tu choisis de les déplacer, les annuler ou les garder. Rien n\'est supprimé tout seul.</p>' +
+    var h = '<div class="pad"><p class="mut">Un événement « journée entière » de ton agenda dont le titre contient <b>' + esc(st().offWords || '') + '</b> compte comme congés' + (st().offNot ? ', sauf s\'il cite quelqu\'un d\'autre (<b>' + esc(st().offNot) + '</b>)' : '') + '. Les séances prévues ces jours-là restent dans l\'agenda et arrivent dans « À traiter » : tu choisis de les déplacer, les annuler ou les garder. Rien n\'est supprimé tout seul.</p>' +
       '<p class="mut small">Un seul jour off ou des horaires différents une semaine : <button type="button" class="link" data-act="more-go" data-p="dispo">Disponibilités</button>.</p>' +
       '<form class="form card" data-form="off"><h3>Ajouter des congés</h3><div class="grid2"><label>Premier jour<input type="date" name="from" required value="' + today() + '"></label><label>Dernier jour<input type="date" name="to" required value="' + addDays(today(), 6) + '"></label></div>' +
       '<label>Titre<input name="title" value="Congés"></label><label class="check gtog"><input type="checkbox" name="google"> Aussi dans Google Agenda <small class="mut">Non coché : gardés dans l\'appli seulement</small></label>' +
@@ -3996,6 +3996,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       '<label>Titre des séances<input data-s="titleFmt" value="' + esc(s.titleFmt) + '"><small class="mut">{prenom} et {nom} sont remplacés.</small></label>' +
       '<label>Créées à l\'avance sur<select data-s="horizon">' + [4, 6, 8, 12, 16, 26].map(function (n) { return '<option value="' + n + '"' + (+s.horizon === n ? ' selected' : '') + '>' + n + ' semaines</option>'; }).join('') + '</select></label>' +
       '<label>Mots qui signalent des congés<input data-s="offWords" value="' + esc(s.offWords) + '"></label>' +
+      (s.offNot === undefined ? '' : '<label>Congés des autres<input data-s="offNot" value="' + esc(s.offNot) + '"><small class="mut">Si le titre contient un de ces mots, l\'événement reste affiché mais tu n\'es pas en congés.</small></label>') +
       '<label class="check"><input type="checkbox" data-s="offHolidays"' + (s.offHolidays ? ' checked' : '') + '> Jours fériés : signaler les séances dans « À traiter »</label>' +
       '<div class="grid2"><label>Pas des créneaux libres<select data-s="step">' + [15, 30, 60].map(function (n) { return '<option value="' + n + '"' + (+s.step === n ? ' selected' : '') + '>' + n + ' min</option>'; }).join('') + '</select></label>' +
       '<label>Battement autour de chaque rendez-vous<select data-s="buffer">' + [0, 5, 10, 15, 30].map(function (n) { return '<option value="' + n + '"' + (+s.buffer === n ? ' selected' : '') + '>' + n + ' min</option>'; }).join('') + '</select></label></div>' +
@@ -4033,7 +4034,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
   function collectSettings() {
     var s = setDraft(), cl = {};
     s.calsV.forEach(function (c) { cl[c.id] = { label: c.label, show: c.show, block: c.block, off: c.off, holidays: c.holidays, color: c.ccolor || '', marge: +c.marge || 0, margeAv: +c.margeAv || 0 }; });
-    return { types: s.types, lieux: s.lieux, cals: cl, horizon: s.horizon, titleFmt: s.titleFmt, offWords: s.offWords, offHolidays: s.offHolidays, step: s.step, buffer: s.buffer };
+    return { types: s.types, lieux: s.lieux, cals: cl, horizon: s.horizon, titleFmt: s.titleFmt, offWords: s.offWords, offNot: s.offNot, offHolidays: s.offHolidays, step: s.step, buffer: s.buffer };
   }
   // Disponibilités : modèle de base (semaine type) + semaines ajustées (plages, jours off).
   function loadDispo(week) {
