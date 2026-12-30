@@ -1915,7 +1915,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var nav = $('#nav');
     if (S.role !== 'admin') { nav.innerHTML = ''; nav.hidden = true; return; }
     nav.hidden = false;
-    var todo = OB.fail.length + ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + [S.offs, S.tasksOff, S.notes, S.late, S.adds, S.lieux, S.dist].reduce(function (n, l) { return n + (l || []).length; }, 0) : (S.boot.conflictsN || 0));
+    var todo = OB.fail.length + ((S.boot.pending || []).length) + (S.conflicts ? S.conflicts.length + [S.offs, S.tasksOff, S.notes, S.late, S.adds, S.lieux, S.dist, S.fac].reduce(function (n, l) { return n + (l || []).length; }, 0) : (S.boot.conflictsN || 0));
     var items = [['agenda', 'cal', 'Agenda'], ['list', 'rows', 'Liste'], ['coach', 'users', 'Coachés'], ['todo', 'inbox', 'À traiter'], ['more', 'more', 'Plus']];
     nav.innerHTML = items.map(function (x) {
       return '<button data-act="tab" data-t="' + x[0] + '" class="' + (S.tab === x[0] ? 'on' : '') + '">' + ic(x[1]) +
@@ -2639,7 +2639,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         (e.ad ? '<div class="grid2"><label>Du<input type="date" name="date" value="' + e.sd + '"></label><label>Au<input type="date" name="endDate" value="' + addDays(e.ed, -1) + '"></label></div>'
           : '<div class="grid3"><label>Date<input type="date" name="date" value="' + e.s.slice(0, 10) + '"></label><label>Heure<input type="time" name="time" value="' + e.s.slice(11) + '" step="300"></label><label>Durée<select name="dur">' + durOptions(minsBetween(e.s, e.e)) + '</select></label></div>');
     }
-    h += lieuPicker('location', e.l || '', { label: 'Lieu', none: 'Aucun', maps: !!(e.cid || e.lp || e.lq) });
+    h += lieuPicker('location', e.l || '', { label: fr() && !e.ad ? 'Lieu (sert aux frais km)' : 'Lieu', none: 'Aucun', maps: !e.ad }); // v1.13
     if (!e.ad) h += '<div class="grid2"><label>Marge avant<select name="margeAv">' + margeOptions(mb0, dm.b) + '</select></label><label>Marge après<select name="marge">' + margeOptions(mg0, dm.a) + '</select></label></div>';
     h += '<div class="lbl">Couleur</div>' + colorPicker('color', cur, { none: 'Couleur par défaut', noneColor: dflt }) +
       (sess ? '<p class="mut small">Ne change que cette séance. Pour toutes les séances : lieu et marge de chaque créneau dans « Changer le rythme » (fiche du coaché).</p>' : '');
@@ -2966,7 +2966,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     }
     var pro = !!fr() && t !== 'coaching' && fr().types.indexOf(t) >= 0; // v1.10 : types de travail (réunion, IPMS, CREPS…)
     if (t === 'coaching') h += lieuPicker('location', draftLieu(t), { label: fr() ? 'Lieu (sert aux frais km)' : 'Lieu', f: 'location', maps: 1 });
-    else if (pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu (sert aux frais km)', none: 'Aucun', f: 'location', maps: 1 });
+    else if (t !== 'tache' && t !== 'off') h += lieuPicker('location', draftLieu(t), { label: fr() ? 'Lieu (sert aux frais km)' : 'Lieu', none: 'Aucun', f: 'location', maps: 1 }); // v1.13 : RDV, Autre… aussi
     // dates
     var td = today(), chips = '';
     if (t === 'tache') chips += '<button type="button" class="chip' + (!D.date ? ' on' : '') + '" data-act="d-date" data-v="">Sans date</button>';
@@ -3035,9 +3035,8 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
         '<small class="mut">' + (gg ? 'Dans ton agenda Google « ' + esc(gcalLabel(t)) + ' »' : 'Non coché : gardé dans l\'appli seulement') + '</small></label>';
     }
     if (t !== 'tache' && t !== 'off') {
-      h += '<button type="button" class="link more-t" data-act="d-more">' + (D.more ? 'Moins de détails' : t === 'coaching' || pro ? 'Couleur…' : 'Lieu, couleur…') + '</button>';
-      if (D.more || (t !== 'coaching' && !pro && D.location) || D.color) {
-        if (t !== 'coaching' && !pro) h += lieuPicker('location', draftLieu(t), { label: 'Lieu', none: 'Aucun', f: 'location' });
+      h += '<button type="button" class="link more-t" data-act="d-more">' + (D.more ? 'Moins de détails' : 'Couleur…') + '</button>';
+      if (D.more || D.color) {
         var dc = t === 'coaching' && D.coachee ? coachColor(coachee(D.coachee)) : typeColor(typeById(t)) || ((calById((typeById(t) || {}).cal) || {}).color || '');
         h += '<div class="lbl">Couleur</div>' + colorPicker('color', D.color, { none: 'Couleur par défaut', noneColor: dc });
       }
@@ -3199,6 +3198,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       h += '</div>';
     });
     h += '</section>';
+    h += facCoachCard(c, d); // v1.13
     if (!d) return h + '<div class="empty">Chargement des séances…</div></div>';
     if (d.pending.length) {
       h += '<section class="card"><header><h3>' + ic('inbox') + ' À rattraper</h3></header>' + d.pending.map(pendingCard).join('') + '</section>';
@@ -3249,12 +3249,14 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       (F.hadRhythm ? ' Changer ce choix déplace aussi ses séances fixes à venir.' : '') + '</small></label>' +
       '<label class="check gtog"><input type="checkbox" name="inv"' + (F.inv0 ? ' checked' : '') + '><span>Envoyer ses séances dans son agenda</span>' +
       '<small class="mut">Il reçoit une invitation Google par mail pour chaque séance, 4 semaines avant (celles des 4 prochaines semaines dès l\'enregistrement), puis à chaque déplacement ou annulation. Il faut son mail ; il voit le titre, l\'heure et le lieu, jamais tes notes.</small></label>' +
+      facBox(c) + // v1.13
       '<label class="notes-l">Notes' + growArea('name="notes"', c.notes || '', '') + '</label>' +
       '<div id="rhythm-box"></div>' +
       '<div class="sh-foot"><button class="btn primary" type="submit">Enregistrer</button></div></form>';
     openSheet(h, { focus: isNew ? 'input[name=prenom]' : null });
     renderRhythm();
     if (opts.rhythm) setTimeout(function () { var b = $('#rhythm-box'); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+    if (opts.fac) setTimeout(function () { var b = $('#fac-box'); if (b) { b.scrollIntoView({ block: 'start', behavior: 'smooth' }); var i = b.querySelector('[name=ft]'); if (i) i.focus(); } }, 60);
   }
   function renderRhythm() {
     var F = S.form, el = $('#rhythm-box');
@@ -3288,6 +3290,10 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     ['prenom', 'nom', 'tel', 'email', 'lieu', 'duree', 'notes', 'color'].forEach(function (k) { c[k] = (fd.get(k) || '').toString(); });
     c.duree = +c.duree || 60;
     if (F.id) c.id = F.id;
+    if (form.ft) { // v1.13 : sa ligne dans le fichier compta
+      c.ft = form.ft.value; c.fn = form.fn.value.replace(/\s+/g, ' ').trim(); c.fp = form.fp.value.replace(/\s+/g, ' ').trim();
+      if (c.ft && c.ft !== '-' && !c.fn) { toast('Mets le nom de sa ligne dans le fichier compta (colonne A).', 'err'); form.fn.focus(); return; }
+    }
     if (!c.color) delete c.color;
     var inv = !!(form.inv && form.inv.checked);
     if (inv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email.trim())) { toast('Ajoute son mail pour lui envoyer ses séances.', 'err'); if (form.email) form.email.focus(); return; }
@@ -3306,10 +3312,13 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       if (!F.hadRhythm) body.rhythm.google = !!F.google;
     }
     var okMsg = F.id ? 'Fiche enregistrée' : 'Coaché ajouté';
+    var cOld = F.id ? coachee(F.id) : null;
+    if (c.ft !== undefined && cOld && (c.ft !== (cOld.ft || '') || c.fn !== (cOld.fn || '') || c.fp !== (cOld.fp || ''))) S.conflicts = null; // v1.13 : « À traiter » relu
     if (F.id && c.google !== undefined && F.hadRhythm) okMsg += c.google ? ' · séances fixes mises dans Google Agenda' : ' · séances fixes gardées dans l\'appli';
     act(btn, call('saveCoachee', body), okMsg, function (r) {
       closeSheet();
       S.form = null;
+      if (r.fac && r.fac.err) toast('Fichier compta : ' + r.fac.err, 'err'); // v1.13
       if (r.invited !== undefined && c.inv) toast(r.invited ? 'Envoyées à son agenda : ' + r.invited + ' séance' + (r.invited > 1 ? 's' : '') + ' (4 prochaines semaines)' +
         (r.later ? '. Les suivantes partiront 4 semaines avant' : '') : 'Envoi activé : ses séances lui seront envoyées 4 semaines avant');
       else if (r.uninvited !== undefined && c.inv === false) toast(r.uninvited ? r.uninvited + ' séance' + (r.uninvited > 1 ? 's' : '') + ' retirée' + (r.uninvited > 1 ? 's' : '') + ' de son agenda (il est prévenu par mail)' : 'Envoi coupé');
@@ -3602,9 +3611,9 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     })
       .catch(function (e) { S.loadingConf = false; toast(e.message, 'err'); });
   }
-  function useConflicts(r) { S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || []; S.lieux = r.lieux || []; S.dist = r.dist || []; }
+  function useConflicts(r) { S.conflicts = r.conflicts; S.offs = r.offs || []; S.tasksOff = r.tasks || []; S.notes = r.notes || []; S.late = r.late || []; S.adds = r.adds || []; S.lieux = r.lieux || []; S.dist = r.dist || []; S.fac = r.fac || []; }
   function todoCount() {
-    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length + (S.lieux || []).length + (S.dist || []).length;
+    if (S.boot && S.conflicts) S.boot.conflictsN = S.conflicts.length + (S.offs || []).length + (S.tasksOff || []).length + (S.notes || []).length + (S.late || []).length + (S.adds || []).length + (S.lieux || []).length + (S.dist || []).length + (S.fac || []).length;
   }
   function renderTodo() {
     var pend = S.boot.pending || [], h = '<div class="pad">';
@@ -3613,6 +3622,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     var adds = S.adds || []; // v1.9 : ajouts d'un lien « peut ajouter », à valider
     if (adds.length) h += '<section class="card" id="todo-adds"><header><h3>' + ic('users') + ' Ajouts à valider</h3><span class="mut">' + adds.length + '</span></header>' + adds.map(addCard).join('') + '</section>';
     h += lieuxSection(); // v1.10
+    h += facSection(); // v1.13
     h += '<section class="card"><header><h3>' + ic('inbox') + ' À replacer</h3><span class="mut">' + pend.length + '</span></header>';
     h += pend.length ? pend.map(pendingCard).join('') : '<p class="mut">Rien à rattraper. Quand tu annules une séance « à rattraper », elle arrive ici avec des créneaux libres proposés.</p>';
     if (!S.conflicts || (S.confStale && !OB.q.length)) loadConflicts();
@@ -4322,6 +4332,96 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (n < 2) return '';
     return '<div class="note lc-all"><div><b>' + n + ' coachés sans lieu.</b> Tous au même endroit ?<div class="pc-a lc">' + ['Human', 'Maison'].filter(function (x) { return fr().lieux.indexOf(x) >= 0; }).map(function (x) { return '<button class="btn sm" data-act="lieu-all" data-v="' + esc(x) + '">Tous : ' + esc(x) + '</button>'; }).join('') + '</div></div></div>';
   }
+  // ---- v1.13 : compta des coachings (heures dans le fichier compta de l'année)
+  function facH(v) { return v === null || v === undefined || v === '' ? 'vide' : (Math.round(v * 100) / 100).toLocaleString('fr-FR') + ' h'; }
+  function facMois(m) { return cap(MOIS[+m.slice(5, 7) - 1]) + (m.slice(0, 4) !== today().slice(0, 4) ? ' ' + m.slice(0, 4) : ''); }
+  function orangeC(c) { // même règle que le serveur : la Mandarine (6) ou une couleur libre dans les oranges
+    var x = hexOf(c), m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(x), r, g, b, lo;
+    if (!m) return false;
+    r = parseInt(m[1], 16); g = parseInt(m[2], 16); b = parseInt(m[3], 16); lo = Math.min(g, b);
+    var hu = r > lo ? 60 * (g - b) / (r - lo) : 0;
+    return r >= 150 && r >= g && r >= b && (r - lo) / r >= 0.6 && hu >= 10 && hu <= 40;
+  }
+  function facSection() {
+    var L = S.fac || [];
+    if (!S.conflicts || !L.length) return '';
+    return '<section class="card" id="todo-fac"><header><h3>' + ic('sheet') + ' Compta des coachings</h3><span class="mut">' + L.length + '</span></header>' +
+      '<p class="mut small">Les coachings passés comptent en heures dans le fichier compta. À régler :</p>' + L.map(facCard).join('') + '</section>';
+  }
+  function facCard(x) {
+    var col = typeColor(typeById('coaching')) || '#039be5', h = '<div class="pcard fac" style="--c:' + esc(col) + '"><div class="pc-h"><i class="dot"></i><div>', a = '';
+    var b = function (v, txt, pri) { return '<button class="btn sm' + (pri ? ' primary' : ' ghost') + '" data-act="fac-gap" data-m="' + esc(x.m) + '" data-g="' + esc(x.g) + '" data-v="' + v + '">' + txt + '</button>'; };
+    if (x.k === 'due') {
+      h += '<b>' + esc(x.name) + ' · séance annulée, due</b><span class="mut">' + esc(cap(fDT(x.s))) + ' · ' + esc(fDur(x.dur)) + '</span><span class="mut small">La compter dans le fichier compta ?</span>';
+      a = '<button class="btn sm primary" data-act="fac-due" data-id="' + esc(x.id) + '" data-v="oui">' + ic('check') + ' La compter (' + facH(x.dur / 60) + ')</button>' +
+        '<button class="btn sm ghost" data-act="fac-due" data-id="' + esc(x.id) + '" data-v="non">Ne pas la compter</button>';
+    } else if (x.k === 'link') {
+      h += '<b>' + esc(x.name) + ' · pas relié au fichier compta</b><span class="mut">' + esc(x.ms.map(facMois).join(', ')) + ' : ' + facH(x.h) + ' à compter</span>' +
+        '<span class="mut small">Choisis sa ligne (nom, prénom) et sa prestation.</span>';
+      a = '<button class="btn sm primary" data-act="fac-link" data-id="' + esc(x.cid) + '">Relier…</button><button class="btn sm ghost" data-act="fac-no" data-id="' + esc(x.cid) + '">Ne pas compter</button>';
+    } else if (x.k === 'gap') {
+      var why = x.why === 'fact' ? 'Ligne au statut « ' + (x.st || 'facturé') + ' » : l\'appli n\'y touche plus.' : x.why === 'gone' ? 'Ligne retirée du fichier.' : 'Corrigée à la main : l\'appli n\'y touche plus.';
+      h += '<b>' + esc(x.name) + ' · ' + esc(facMois(x.m)) + '</b><span class="mut">Fichier : ' + facH(x.q) + (x.r ? ' (ligne ' + x.r + ')' : '') + ' · planning : ' + facH(x.h) + '</span>' +
+        '<span class="warn-t">' + ic('warn', 'mini') + ' ' + esc(why) + '</span>';
+      a = (x.why !== 'fact' ? b('set', (x.why === 'gone' ? 'Remettre ' : 'Mettre ') + facH(x.h), 1) : '') + b('keep', x.why === 'fact' ? 'OK, vu' : 'Laisser comme ça');
+    } else {
+      h += '<b>Fichier compta · ' + esc(facMois(x.m)) + '</b><span class="warn-t">' + ic('warn', 'mini') + ' ' + esc(x.msg) + '</span>';
+      a = '<button class="btn sm" data-act="fac-sync">' + ic('sync') + ' Réessayer</button>';
+    }
+    return h + '</div></div><div class="pc-a">' + a + '</div></div>';
+  }
+  function facDone(r, ok) {
+    var e = r && r.sync && r.sync.err;
+    if (e) toast(e, 'err'); else if (ok) toast(ok);
+    S.conflicts = null; refresh();
+  }
+  // Fiche du coaché : sa ligne dans le fichier compta (nom en colonne A, prénom en B) et sa prestation (le tarif de 2026 de chacun)
+  function facBox(c) {
+    if (!S.boot || !S.boot.fac) return '';
+    if (!S.facRef && !S.facRefLoad) {
+      S.facRefLoad = 1;
+      call('facRef', {}).then(function (r) { S.facRef = r; }, function (e) { S.facRef = { labels: [], clients: [], err: e.message }; }).then(function () {
+        S.facRefLoad = 0;
+        var bx = $('#fac-box'), f = bx && bx.closest('form');
+        if (bx && f && f.ft) bx.innerHTML = facBoxIn(f.fn.value, f.fp.value, f.ft.value, orangeC(f.color ? f.color.value : ''));
+      });
+    }
+    return '<fieldset class="rbox" id="fac-box">' + facBoxIn(c.fn || '', c.fp || '', c.ft || '', orangeC(c.color)) + '</fieldset>';
+  }
+  function facBoxIn(fn, fp, ft, orange) {
+    var R = S.facRef, F = S.boot.fac, L = ((R && R.labels) || []).slice();
+    if (ft && ft !== '-' && L.indexOf(ft) < 0) L.unshift(ft);
+    return '<legend>Fichier compta ' + esc(String(F.s || '').slice(0, 4)) + '</legend>' +
+      '<label>Prestation<select name="ft"><option value=""' + (!ft ? ' selected' : '') + '>Pas encore relié</option>' +
+      L.map(function (l) { return '<option value="' + esc(l) + '"' + (l === ft ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') +
+      '<option value="-"' + (ft === '-' ? ' selected' : '') + '>Ne pas compter (pas facturé ici)</option></select></label>' +
+      '<div class="grid2"><label>Nom (colonne A)<input name="fn" value="' + esc(fn) + '" list="fac-cl" autocomplete="off"></label><label>Prénom (colonne B)<input name="fp" value="' + esc(fp) + '" autocomplete="off"></label></div>' +
+      (R && R.clients && R.clients.length ? '<datalist id="fac-cl">' + R.clients.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc((x[0] + ' ' + x[1]).trim()) + '</option>'; }).join('') + '</datalist>' : '') +
+      '<p class="mut small">' + (orange ? 'En orange : ses séances ne comptent pas. ' : '') + 'Ses coachings passés comptent en heures (1 h 30 = 1,5) dans l\'onglet du mois' +
+      (F.on ? '' : ', à partir du ' + esc(fD(F.s)) + ' ' + esc(F.s.slice(0, 4))) + '. Le prix et les totaux viennent de tes formules ; les séances « autonomie » restent à la main.' +
+      (R && R.err ? '</p><p class="note warn small">' + esc(R.err) : '') + '</p>';
+  }
+  function facPickClient(el) { // un client choisi dans la liste : son prénom, si la case est vide
+    var f = el.closest('form'), v = el.value.trim().toLowerCase(), R = S.facRef, x;
+    if (!f || !f.fp || f.fp.value || !R || !R.clients) return;
+    x = R.clients.filter(function (y) { return y[0].toLowerCase() === v; })[0];
+    if (x && x[1]) f.fp.value = x[1];
+  }
+  function facCoachCard(c, d) {
+    var F = S.boot && S.boot.fac, x = d && d.fac;
+    if (!F) return '';
+    var h = '<section class="card" id="cd-fac"><header><h3>' + ic('sheet') + ' Fichier compta</h3><button class="tb" data-act="fac-link" data-id="' + esc(c.id) + '">' + (c.ft ? 'Modifier' : 'Relier') + '</button></header>';
+    if (c.ft === '-') h += '<p class="mut">Pas compté (pas facturé ici).</p>';
+    else if (orangeC(c.color)) h += '<p class="mut">En orange : ses séances ne comptent pas.</p>';
+    else if (!c.ft || !c.fn) h += '<p class="mut">Pas encore relié : choisis sa ligne et sa prestation.</p>';
+    else {
+      h += '<p><b>' + esc((c.fn + ' ' + (c.fp || '')).trim()) + '</b> · ' + esc(c.ft) + '</p>';
+      if (!F.on) h += '<p class="mut small">Ses coachings passés compteront dans l\'onglet du mois à partir du ' + esc(fD(F.s)) + ' ' + esc(F.s.slice(0, 4)) + '.</p>';
+      else if (x) h += '<p class="mut">' + esc(cap(MOIS[+x.m.slice(5, 7) - 1])) + ' : ' + (x.h === null ? 'rien de compté pour l\'instant' : facH(x.h) + ' (' + plural(x.n, 'séance') +
+        (x.d ? ', ' + plural(x.d, 'due comptée', 'dues comptées') : '') + ')' + (x.r ? ' · ligne ' + x.r : '')) + '</p>';
+    }
+    return h + '</section>';
+  }
   function lieuxSection() {
     var L = S.lieux || [], K = S.dist || [];
     if (!fr() || !S.conflicts || (!L.length && !K.length)) return '';
@@ -4898,6 +4998,11 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
       case 'coach-open': closeSheet(); S.tab = 'coach'; S.coachId = el.getAttribute('data-id'); render(); window.scrollTo(0, 0); break;
       case 'coach-back': S.coachId = null; render(); break;
       case 'coach-edit': coachForm(coachee(el.getAttribute('data-id'))); break;
+      case 'fac-link': { var flc = coachee(el.getAttribute('data-id')); if (flc) coachForm(flc, { fac: 1 }); break; } // v1.13
+      case 'fac-no': { var fnc = coachee(el.getAttribute('data-id')); if (fnc) act(el, call('saveCoachee', { coachee: { id: fnc.id, ft: '-' } }), fnc.prenom + ' : pas compté dans le fichier compta', function () { S.conflicts = null; refresh(); }).catch(function () { }); break; }
+      case 'fac-due': { var fdv = el.getAttribute('data-v'); act(el, call('facDue', { id: el.getAttribute('data-id'), ok: fdv }), null, function (r) { facDone(r, fdv === 'oui' ? 'Séance comptée dans le fichier compta' : 'Séance pas comptée'); }).catch(function () { }); break; }
+      case 'fac-gap': { var fgv = el.getAttribute('data-v'); act(el, call('facGap', { m: el.getAttribute('data-m'), g: el.getAttribute('data-g'), act: fgv }), null, function (r) { facDone(r, fgv === 'set' ? 'Fichier compta mis à jour' : 'Écart laissé tel quel'); }).catch(function () { }); break; }
+      case 'fac-sync': act(el, call('facSync', {}), null, function (r) { facDone({ sync: r }, 'Fichier compta à jour'); }).catch(function () { }); break;
       case 'coach-rhythm': closeSheet(); coachForm(coachee(el.getAttribute('data-id')), { rhythm: true }); break;
       case 'coach-oneoff': openAdd({ type: 'coaching', coachee: el.getAttribute('data-id') }); break;
       case 'coach-pause': openPause(coachee(el.getAttribute('data-id'))); break;
@@ -5157,6 +5262,7 @@ label.check.gtog > span { flex: 1 1 0; min-width: 0; }
     if (el.classList && el.classList.contains('grow')) grow(el);
     if (el.hasAttribute('data-repn')) { var rcv = repCustomVal(el); if (rcv) repLive(rcv.who, rcv.v); return; }
     if (el.id === 'qa') { onQuick(el.value); return; }
+    if (el.name === 'fn' && el.closest('#fac-box')) { facPickClient(el); return; } // v1.13
     if (el.hasAttribute('data-cp-free')) {
       var cp = el.closest('.swatches'), lab = el.closest('.sw');
       $$('.sw', cp).forEach(function (b) { b.classList.toggle('on', b === lab); });
